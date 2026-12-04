@@ -73,6 +73,13 @@ Plik robi **dwie różne rzeczy**, zależnie od tego, czy SKU jest w feedzie:
 Trzeci wiersz to sposób na towar, który schodzi lepiej: progi dają mu 5 sztuk,
 a Ty chcesz pokazywać 20. Wpisujesz `SKU;20` i tyle.
 
+**Numer bez kraju działa na wszystkich rynkach** (od 4.12.2026) — i ilość, i cena.
+Numer z krajem (`3888DE`, `3888ITT`, `3888SPAIN`, `3888FRA`) działa tylko na swoim
+rynku i wygrywa z numerem bez kraju: `3888;0` i `3888FRA;5` to zero wszędzie poza
+Francją, gdzie jest 5. W nowej ścieżce to samo: `SHOPER-ID:10207;0` blokuje
+laptopa na każdym rynku. GW24 to osobna aukcja — `3888;0` nie zeruje `3888GW24`.
+Liczba dotyczy **każdego rynku osobno**: `3888;5` to 5 sztuk na każdym z czterech.
+
 **Wpis nigdy nie przebije stanu magazynu.** Wpisane 20 przy trzech sztukach na
 stanie daje 3, nie 20 — inaczej sprzedałbyś siedemnaście nieistniejących sztuk.
 Raport wypisuje takie przypadki w `sku_reczne.przyciete_do_stanu_magazynu`.

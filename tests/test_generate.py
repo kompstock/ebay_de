@@ -995,7 +995,7 @@ class SufiksNiemiec(unittest.TestCase):
 
     def test_gola_cena_obejmuje_niemcy(self):
         # Cena w zlotowkach jest wspolna dla rynkow - goly wpis dalej obejmuje Niemcy.
-        # (Ilosc dopasowujemy dokladnie - test w test_oferty_wariantowe.)
+        # (Ilosc tez - od 4.12.2026 goly wpis obejmuje wszystkie rynki; testy w SkuReczne.)
         _, bez = self.przebieg()
         cena = {w["CustomLabel"]: w["*StartPrice"] for w in bez}["4220DE"]
         _, z_cena = self.przebieg("4220;;x1.5\n")
@@ -1894,25 +1894,26 @@ class SkuReczne(unittest.TestCase):
 
     NAGLOWEK = DuplikatWAktualizacji.NAGLOWEK
 
-    def srodowisko(self, aktywne, lista=None):
+    def srodowisko(self, aktywne, lista=None, serwis="DE"):
         """aktywne: (sku, ilosc). lista: tresc pliku sku-reczne.csv albo None."""
         katalog = Path(tempfile.mkdtemp())
         linie = [self.NAGLOWEK]
         for numer, (sku, ilosc) in enumerate(aktywne, start=307000000000):
             linie.append(f"{numer},Testowa oferta,,{sku},{ilosc},FIXED_PRICE,EUR,390.0,,,"
-                         f"390.0,0,,,,,PC Laptops,177,,,Used,DE")
+                         f"390.0,0,,,,,PC Laptops,177,,,Used,{serwis}")
         raport = katalog / "aktywne.csv"
         raport.write_text("\n".join(linie) + "\n", encoding="utf-8")
         plik = katalog / "sku-reczne.csv"
         plik.write_text(lista if lista is not None else "SKU;ilosc\n", encoding="utf-8")
         return raport, plik
 
-    def uruchom(self, raport, plik):
+    def uruchom(self, raport, plik, kraj=None):
         out = Path(tempfile.mkdtemp())
         wynik = subprocess.run(
             [sys.executable, str(ROOT / "src" / "generate.py"), "--tryb", "aktualizacja",
              "--feed-file", str(FIXTURE), "--raport", str(raport), "--nbp-rate", "4.26",
-             "--min-produktow", "1", "--sku-reczne", str(plik), "--output-dir", str(out)],
+             "--min-produktow", "1", "--sku-reczne", str(plik), "--output-dir", str(out)]
+            + (["--kraj", kraj] if kraj else []),
             check=False, capture_output=True)
         if wynik.returncode not in (0, 2):
             raise AssertionError(wynik.stderr.decode("utf-8", "replace")[-1500:])
@@ -2006,6 +2007,59 @@ class SkuReczne(unittest.TestCase):
         self.assertFalse(wynik["ok"])
         self.assertTrue(any("nieliczbowa ilosc" in b for b in wynik["blokady"]), wynik["blokady"])
         self.assertFalse((out / "ebay-revise.csv").exists())
+
+    # 4.12.2026: wpis bez kraju obejmuje kazdy rynek, wpis z krajem tylko swoj.
+    AKTYWNE_IT = [("4220ITT", 5), ("4242ITT", 5), ("3809ITT", 5), ("RECZNY-1ITT", 7)]
+
+    def it(self, lista):
+        raport, plik = self.srodowisko(self.AKTYWNE_IT, lista="SKU;ilosc\n" + lista, serwis="IT")
+        return self.uruchom(raport, plik, kraj="it")
+
+    def test_goly_wpis_ilosci_dziala_na_innym_rynku(self):
+        wynik, out = self.it("4220;0\nRECZNY-1;\n")
+        self.assertTrue(wynik["ok"], wynik["blokady"])
+        self.assertEqual(self.ilosci(out, "ebay-revise-stany.csv")["4220ITT"][0], "0")
+        self.assertEqual(self.ilosci(out)["4220ITT"][0], "51", "prawdziwy plik dalej mowi prawde")
+        # goly pusty wpis chroni reczna aukcje wloska przed zerowaniem
+        self.assertEqual(wynik["w_tym_zerowanych"], 0)
+        self.assertIn("RECZNY-1ITT", wynik["sku_reczne"]["chronionych_przed_zerowaniem"])
+        self.assertEqual(wynik["sku_reczne"]["wpisow"], 2)
+
+    def test_goly_wpis_z_liczba_poprawia_reczna_aukcje_innego_rynku(self):
+        wynik, out = self.it("RECZNY-1;3\n")
+        self.assertEqual(wynik["sku_reczne"]["poprawiono_ilosc"], 1)
+        self.assertEqual(self.ilosci(out)["RECZNY-1ITT"], ("3", "390.0"))
+
+    def test_wpis_z_krajem_wygrywa_z_golym(self):
+        _, out = self.it("4220;0\n4220ITT;20\nRECZNY-1;3\nRECZNY-1ITT;\n")
+        self.assertEqual(self.ilosci(out, "ebay-revise-stany.csv")["4220ITT"][0], "20")
+        self.assertNotIn("RECZNY-1ITT", self.ilosci(out), "pusty wpis wloski = nie ruszaj")
+
+    def test_wpis_innego_rynku_nie_dziala(self):
+        wynik, out = self.it("4220FRA;0\n4220DE;0\n")
+        self.assertNotEqual(self.ilosci(out, "ebay-revise-stany.csv")["4220ITT"][0], "0")
+        self.assertEqual(wynik["w_tym_zerowanych"], 1, "RECZNY-1ITT bez wpisu jest zerowany")
+
+    def test_rozpisanie_golych_wpisow_na_rynek(self):
+        sys.path.insert(0, str(ROOT / "src"))
+        import generate
+        rynki = {"DE", "ITT", "SPAIN", "FRA"}
+        lista = {"3888": 5, "3888FRA": 2, "3888ITT": 1, "3888GW24": None, "4771DE": 0,
+                 "SHOPER-ID:10207": 0, "WSHOPER-ID:1-8GB-256GB-GW24": 3, "SHOPER-ID:5-FRA": 7}
+        widok = generate.reczne_dla_rynku(lista, "FRA", rynki)
+        self.assertEqual(widok["3888FRA"], 2, "wpis z krajem wygrywa z golym")
+        self.assertIsNone(widok["3888GW24FRA"])
+        self.assertEqual(widok["SHOPER-ID:10207-FRA"], 0)
+        self.assertEqual(widok["WSHOPER-ID:1-8GB-256GB-GW24-FRA"], 3)
+        self.assertEqual(widok["SHOPER-ID:5-FRA"], 7)
+        self.assertNotIn("3888ITTFRA", widok)
+        self.assertNotIn("4771DEFRA", widok)
+        self.assertNotIn("SHOPER-ID:5-FRA-FRA", widok)
+        self.assertEqual({k: v for k, v in widok.items() if k in lista}, lista, "plik zostaje")
+        self.assertEqual(generate.reczne_dla_rynku(lista, "ITT", rynki)["3888ITT"], 1)
+        self.assertEqual(generate.reczne_dla_rynku(lista, "SPAIN", rynki)["3888SPAIN"], 5)
+        self.assertEqual(generate.reczne_dla_rynku(lista, "", rynki), lista)
+        self.assertEqual(generate.sufiksy_wszystkich_rynkow(), rynki)
 
     def test_brak_pliku_nie_jest_bledem(self):
         raport, plik = self.srodowisko(self.AKTYWNE)

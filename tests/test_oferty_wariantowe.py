@@ -499,15 +499,19 @@ class PrzelacznikTests(unittest.TestCase):
         self.assertIn("WSHOPER-ID:7681-8GB-256GB-GW24-DE", nowe)
         self.assertTrue(all(s.endswith("-DE") for s in nowe), nowe)
 
-    def test_niemcy_z_sufiksem_reczna_ilosc_tylko_z_de(self):
-        """Ilosc z sku-reczne.csv dopasowujemy dokladnie, wiec po wlaczeniu sufiksu DE
-        goly wpis '4220;0' przestaje dotyczyc Niemiec - trzeba wpisac '4220DE;0'."""
+    def test_niemcy_z_sufiksem_goly_wpis_i_wpis_z_de(self):
+        """4.12.2026: goly wpis '4220;0' obejmuje wszystkie rynki, takze Niemcy z
+        sufiksem DE. '4220DE;...' dziala tylko w Niemczech i wygrywa z golym."""
         def nowe(reczne):
             wynik, _ = self.przebieg("pierwsze", reczne=reczne, sufiks_z_configu=True)
             return {x["CustomLabel"]: x for x in self.add(wynik)[1] if x["Relationship"] == ""}
-        self.assertIn(self.BAZA + "-DE", nowe("4220;0;\n"))
+        self.assertIn(self.BAZA + "-DE", nowe(""))
+        self.assertNotIn(self.BAZA + "-DE", nowe("4220;0;\n"))
         self.assertNotIn(self.BAZA + "-DE", nowe("4220DE;0;\n"))
         self.assertEqual(nowe("4220DE;5;\n")[self.BAZA + "-DE"]["*Quantity"], "5")
+        self.assertEqual(nowe("4220;0;\n4220DE;5;\n")[self.BAZA + "-DE"]["*Quantity"], "5")
+        # wpis innego rynku Niemiec nie dotyczy
+        self.assertIn(self.BAZA + "-DE", nowe("4220FRA;0;\n"))
 
     @staticmethod
     def add(katalog):
@@ -729,14 +733,20 @@ class PrzelacznikTests(unittest.TestCase):
         # ...i to samo pod nowym zapisem; 0 = nie wystawiaj wcale
         wynik, _ = self.przebieg("pierwsze", reczne="SHOPER-ID:7681;0;\n")
         self.assertFalse([x for x in self.add(wynik)[1] if x["CustomLabel"].startswith(("SHOPER-ID:7681", "WSHOPER-ID:7681"))])
-        # Inny rynek: '4220' to aukcja niemiecka, na Francji stary SKU brzmial '4220FRA'.
+        # Inny rynek (4.12.2026): goly '4220;5' obejmuje tez Francje, '4220FRA;3' nadpisuje
+        # go tylko tam, a wpis wloski ('4220ITT;5') Francji nie dotyczy - tam zostaje prog.
         tylko_fr = self.katalog / "warianty-fr-reczne.json"
         tylko_fr.write_text(json.dumps(dict(json.loads(self.ustawienia.read_text(encoding="utf-8")),
                                             wlaczone=["fr"])), encoding="utf-8")
-        francja, _ = self.przebieg("pierwsze", kraj="fr", ustawienia=tylko_fr, reczne="4220;5;\n")
-        zwykla_fr = next(x for x in self.add(francja)[1] if x["CustomLabel"] == self.BAZA + "-FRA"
-                         and x["Relationship"] == "")
-        self.assertEqual(zwykla_fr["*Quantity"], "2")
+
+        def zwykla_fr(reczne):
+            francja, _ = self.przebieg("pierwsze", kraj="fr", ustawienia=tylko_fr, reczne=reczne)
+            return next(x for x in self.add(francja)[1] if x["CustomLabel"] == self.BAZA + "-FRA"
+                        and x["Relationship"] == "")["*Quantity"]
+        self.assertEqual(zwykla_fr("4220;5;\n"), "5")
+        self.assertEqual(zwykla_fr("4220;5;\n4220FRA;3;\n"), "3")
+        self.assertEqual(zwykla_fr("4220ITT;5;\n"), "2")
+        self.assertEqual(zwykla_fr("SHOPER-ID:7681;4;\n"), "4")
 
     def test_przepisany_wpis_nie_chroni_starej_aukcji(self):
         # Stara aukcja '4220' miala wpis na liscie recznej. Laptop stoi teraz pod SKU

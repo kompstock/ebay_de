@@ -8,7 +8,7 @@
   "_naglowek_site_id": "Musi sie zgadzac z SiteID w pierwszej kolumnie ebay-header.csv. Bramka porownuje jedno z drugim, zeby nie dalo sie wyslac wloskiego pliku na niemieckie konto.",
   "vat_percent": "19",
   "sufiks_sku": "DE",
-  "_sufiks_sku": "Doklejany do SKU jako OSTATNI krok budowania feedu, juz po bliznakach GW24 - lista gwarancyjna trzyma gole SKU i musi trafiac. Od 3.12.2026 Niemcy tez maja sufiks (DE), jak pozostale rynki - decyzja wlasciciela przy przejsciu na nowy system, gdy oferty DE i tak byly wystawiane od nowa. Wpis ILOSCI w config/sku-reczne.csv musi miec sufiks (np. 3888DE;0) - ilosc dopasowujemy dokladnie. Wpis samej CENY moze zostac goly - obejmuje wszystkie rynki.",
+  "_sufiks_sku": "Doklejany do SKU jako OSTATNI krok budowania feedu, juz po bliznakach GW24 - lista gwarancyjna trzyma gole SKU i musi trafiac. Od 3.12.2026 Niemcy tez maja sufiks (DE), jak pozostale rynki - decyzja wlasciciela przy przejsciu na nowy system, gdy oferty DE i tak byly wystawiane od nowa. Od 4.12.2026 wpis bez kraju w config/sku-reczne.csv (ilosc i cena) obejmuje wszystkie rynki, a wpis z sufiksem (np. 3888DE;0) dziala tylko w Niemczech i wygrywa z golym.",
   "shipping_profile_name": "9B27: Free / 2-10d / 14d return / D2C3DAE5 / 20-21 EUR/2-10d ... - (ID: 263690853019)",
   "return_profile_name": "30 days - International 30 days (254124780019) - (ID: 254124780019)",
   "payment_profile_name": "lap / 167E / PL / 8E61164E / PL - (ID: 254124776019)",

@@ -451,8 +451,9 @@ def reczne_ilosci(plan: dict, reczne: dict) -> dict[str, dict]:
       * samym ID z rynkiem, np. 'SHOPER-ID:10207-FRA',
       * STARYM SKU Shopera tak, jak stal na eBayu, np. '4771FRA' - dzieki temu
         istniejace wpisy dzialaja bez przepisywania listy.
-    Rynek musi sie zgadzac, tak jak w starej sciezce: wpis '3888;5' (Niemcy) nie
-    ustawia ilosci na Francji, bo to inna aukcja.
+    Goly wpis ('3888;5', 'SHOPER-ID:10207;0') obejmuje kazdy rynek - generate.py
+    dopisuje mu forme rynkowa (reczne_dla_rynku) zanim lista tu trafi. Wpis z krajem
+    ('3888FRA;5') nadpisuje goly na tym jednym rynku.
 
     Liczba obejmuje CALA rodzine: zwykla oferte bazy i kazdy wariant (najwyzej tyle,
     ile lezy w magazynie) - zastepuje prog 'min_stan_bazy' i 'max_sztuk_na_wariant',

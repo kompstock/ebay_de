@@ -2010,6 +2010,51 @@ def warianty_sku(sku: str, sufiks_kraju: str, sufiks_gw: str) -> list[str]:
         reszta = reszta[:-len(sufiks_gw)]
         kandydaci.append(reszta)
     return kandydaci
+
+
+def sufiksy_wszystkich_rynkow() -> set:
+    """Sufiksy SKU wszystkich rynkow z config/kraje/*.json (DE, ITT, SPAIN, FRA).
+
+    Potrzebne, zeby odroznic wpis GOLY (wszystkie rynki) od wpisu z krajem:
+    '3888ITT' to wpis dla Wloch, a nie goly numer, ktory trzeba dopiac Francji.
+    """
+    wynik = set()
+    for sciezka in sorted((ROOT / "config" / "kraje").glob("*.json")):
+        try:
+            sufiks = str(load_json(sciezka).get("sufiks_sku", "") or "")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if sufiks:
+            wynik.add(sufiks)
+    return wynik
+
+
+def reczne_dla_rynku(reczne: dict, sufiks_kraju: str, sufiksy_rynkow: set) -> dict:
+    """Lista reczna widziana z jednego rynku: goly wpis obejmuje kazdy rynek.
+
+    Decyzja wlasciciela z 4.12.2026: wpis bez kraju ('9944;0', '3888;5', '3888;')
+    dziala na WSZYSTKICH rynkach, tak jak od dawna dziala cena. Wpis z krajem
+    ('3888FRA;5', 'WSHOPER-ID:10207-8GB-256GB-FRA;3') nadpisuje go na tym jednym
+    rynku. Dopisujemy wiec do slownika forme rynkowa kazdego golego wpisu - dalej
+    caly kod dopasowuje dokladnie, jak dotad. Wpisy innych rynkow zostaja, ale
+    niczego tu nie trafia (raport aktywnych jest juz przefiltrowany po serwisie).
+
+    GW24 to osobna oferta: '3888;0' nie obejmuje '3888GW24' - tak jak dotad.
+    Nowa sciezka dopina rynek po myslniku ('SHOPER-ID:10207' -> 'SHOPER-ID:10207-FRA'),
+    stara bez ('3888' -> '3888FRA'), tak jak buduje sie SKU na eBayu.
+    """
+    if not sufiks_kraju:
+        return dict(reczne)
+    wszystkie = set(sufiksy_rynkow) | {sufiks_kraju}
+    widok = dict(reczne)
+    for sku, ilosc in reczne.items():
+        if any(sku.endswith(s) for s in wszystkie):
+            continue
+        na_rynek = (f"{sku}-{sufiks_kraju}" if sku.startswith(warianty.PRZEDROSTKI_SKU)
+                    else f"{sku}{sufiks_kraju}")
+        if na_rynek not in reczne:          # wpis z krajem zawsze wygrywa z golym
+            widok[na_rynek] = ilosc
+    return widok
 def nadpisz_ceny_reczne(feed_bytes: bytes, ceny: dict, sufiks_kraju: str,
                         sufiks_gw: str) -> tuple[bytes, dict]:
     """Podmienia cene w feedzie na reczna - ale TYLKO gdy jest wyzsza.
@@ -2132,6 +2177,10 @@ def generate(feed_bytes, nbp, cfg, output_dir: Path, tryb: str, raport: Path | N
         reczne, reczne_ceny = {}, {}
     SUFIKS_KRAJU = (cfg.get("kraj") or {}).get("sufiks_sku", "")
     SUFIKS_GW = (settings.get("gwarancja_rozszerzona") or {}).get("sufiks_sku", "")
+    # Goly wpis ilosci obejmuje wszystkie rynki (od 4.12.2026) - dalej dopasowujemy
+    # dokladnie, ale do slownika, w ktorym goly wpis ma juz forme tego rynku.
+    reczne_wpisow_w_pliku = len(reczne)
+    reczne = reczne_dla_rynku(reczne, SUFIKS_KRAJU, sufiksy_wszystkich_rynkow())
     feed_bytes, raport_cen = nadpisz_ceny_reczne(
         feed_bytes, reczne_ceny, SUFIKS_KRAJU, SUFIKS_GW)
     root = ET.fromstring(feed_bytes)
@@ -2357,11 +2406,10 @@ def generate(feed_bytes, nbp, cfg, output_dir: Path, tryb: str, raport: Path | N
             # SKU z listy recznej, ktore JEST w feedzie: Twoja liczba zastepuje
             # prog - ale tylko w pliku pomocniczym. Prawdziwy plik dalej mowi
             # prawde o magazynie, wiec nic sie nie zamraza.
-            # ILOSC dopasowujemy DOKLADNIE, bez obcinania sufiksow. Cena w zlotowkach
-            # jest wspolna dla rynkow, ilosc nie: w liscie prawie wszystkie wpisy maja
-            # zero, wiec dziedziczenie po numerze bazowym nie chronilo by wloskiej
-            # aukcji, tylko ja zerowalo. Sprawdzone na raporcie z 21.10.2026: zdjeloby
-            # 3 zywe aukcje IT, ktore maja wpis bazowy (DE wycofane), a wloskiego nie.
+            # ILOSC dopasowujemy dokladnie, ale 'reczne' ma juz goly wpis w formie tego
+            # rynku (reczne_dla_rynku): od 4.12.2026 '3888;0' zeruje 3888 na kazdym
+            # rynku, a '3888FRA;5' nadpisuje to tylko we Francji. Wczesniej (21.10.2026)
+            # goly wpis znaczyl "tylko Niemcy", bo Niemcy nie mialy sufiksu.
             wpisana = reczne_bazy[sku]["ilosc"] if sku in reczne_bazy else reczne.get(sku)
             if plan_wariantow and sku.startswith(warianty.PRZEDROSTKI_SKU) and sku not in reczne_bazy:
                 # Zwykla oferta wpisu bazowego w nowej sciezce: ta sama zasada co warianty.
@@ -2509,7 +2557,8 @@ def generate(feed_bytes, nbp, cfg, output_dir: Path, tryb: str, raport: Path | N
         "do_aktualizacji_ograniczone": len(wiersze_ograniczone),
         "sku_reczne": ({
             "plik": settings.get("sku_reczne_plik", SKU_RECZNE_DOMYSLNIE),
-            "wpisow": len(reczne),
+            "wpisow": reczne_wpisow_w_pliku,
+            "wpisow_po_rozpisaniu_golych_na_rynek": len(reczne),
             "chronionych_przed_zerowaniem": sorted(s for s in reczne if s in aktywne),
             "poprawiono_ilosc": reczne_poprawione,
             "nadpisaly_prog_w_pliku_stanow": reczne_z_feedu,
