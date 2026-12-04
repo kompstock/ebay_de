@@ -14,6 +14,10 @@ from pathlib import Path
 # Testy nie czytaja przelacznika z config/warianty.json (plik wlasciciela) - patrz
 # ustawienia_wariantow() w generate.py. Kto chce nowej sciezki, podaje --warianty.
 os.environ.setdefault("EBAY_BEZ_WARIANTOW", "1")
+# Fixture'y (feed, raport aktywnych, listy reczne) maja gole SKU niemieckich aukcji.
+# Testy przypinaja wiec Niemcy bez sufiksu, niezaleznie od config/kraje/de.json -
+# sufiks DE ma wlasne testy (SufiksNiemiec w test_generate.py).
+os.environ.setdefault("EBAY_SUFIKSY_TESTOW", '{"de": ""}')
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "sample.xml"
@@ -956,6 +960,48 @@ class KursNbpTests(unittest.TestCase):
         self.assertIn("kurs NBP niedostepny", raport["blokady"][0])
 
 
+class SufiksNiemiec(unittest.TestCase):
+    """3.12.2026: Niemcy dostaly sufiks DE, jak pozostale rynki. Te testy biora
+    PRAWDZIWY config/kraje/de.json (bez przypiecia z EBAY_SUFIKSY_TESTOW)."""
+
+    def przebieg(self, reczne="", tryb="pierwsze"):
+        out = Path(tempfile.mkdtemp())
+        plik = Path(tempfile.mkdtemp()) / "sku-reczne.csv"
+        plik.write_text("SKU;ilosc;cena\n" + reczne, encoding="utf-8")
+        polecenie = [sys.executable, str(ROOT / "src" / "generate.py"), "--kraj", "de", "--tryb", tryb,
+                     "--feed-file", str(FIXTURE), "--raport", str(RAPORT), "--nbp-rate", "4.26",
+                     "--min-produktow", "1", "--output-dir", str(out), "--gw-lista", str(GW_LISTA),
+                     "--sku-reczne", str(plik)]
+        srodowisko = {k: v for k, v in os.environ.items() if k != "EBAY_SUFIKSY_TESTOW"}
+        wynik = subprocess.run(polecenie, check=False, capture_output=True, env=srodowisko)
+        self.assertIn(wynik.returncode, (0, 2), wynik.stderr.decode("utf-8", "replace")[-1500:])
+        raport = json.loads((out / "generation-report.json").read_text(encoding="utf-8"))
+        with (out / "ebay-add.csv").open(encoding="utf-8-sig") as uchwyt:
+            wiersze = list(csv.reader(uchwyt, delimiter=";"))
+        return raport, [dict(zip(wiersze[1], r)) for r in wiersze[2:] if r]
+
+    def test_config_niemiec_ma_sufiks_de(self):
+        kraj = json.loads((ROOT / "config" / "kraje" / "de.json").read_text(encoding="utf-8"))
+        self.assertEqual(kraj["sufiks_sku"], "DE")
+
+    def test_kazde_sku_niemiec_konczy_sie_na_de(self):
+        raport, wiersze = self.przebieg()
+        sku = [w["CustomLabel"] for w in wiersze]
+        self.assertTrue(sku)
+        self.assertTrue(all(s.endswith("DE") for s in sku), sku)
+        self.assertEqual(len(sku), len(set(sku)))
+        self.assertIn("4220GW24DE", sku, "sufiks rynku idzie PO blizniaku GW24")
+        self.assertEqual(raport.get("sufiks_sku"), "DE")
+
+    def test_gola_cena_obejmuje_niemcy(self):
+        # Cena w zlotowkach jest wspolna dla rynkow - goly wpis dalej obejmuje Niemcy.
+        # (Ilosc dopasowujemy dokladnie - test w test_oferty_wariantowe.)
+        _, bez = self.przebieg()
+        cena = {w["CustomLabel"]: w["*StartPrice"] for w in bez}["4220DE"]
+        _, z_cena = self.przebieg("4220;;x1.5\n")
+        self.assertGreater(float({w["CustomLabel"]: w["*StartPrice"] for w in z_cena}["4220DE"]), float(cena))
+
+
 class OsKraju(unittest.TestCase):
     """Druga os konfiguracji: typ towaru mowi CO, kraj mowi GDZIE i po jakiemu."""
 
@@ -987,10 +1033,10 @@ class OsKraju(unittest.TestCase):
             rows = list(csv.reader(uchwyt, delimiter=";"))
         return [r[1] for r in rows[2:] if r]
 
-    def test_niemcy_bez_sufiksu(self):
-        """Dzisiejsze aukcje maja gole SKU - sufiks zerwalby z nimi powiazanie."""
+    def test_niemcy_przypiete_w_testach_bez_sufiksu(self):
+        """Reszta testow pracuje na golych SKU - patrz EBAY_SUFIKSY_TESTOW."""
         _, out, _ = self.przebieg("de")
-        self.assertTrue(all("ITT" not in s for s in self.sku_z_pliku(out)))
+        self.assertTrue(all(not s.endswith(("DE", "ITT")) for s in self.sku_z_pliku(out)))
 
     def pierwsza_linia(self, out) -> str:
         return (out / "ebay-add.csv").read_text(encoding="utf-8-sig").splitlines()[0]

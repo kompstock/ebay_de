@@ -13,6 +13,10 @@ from pathlib import Path
 # Testy nie czytaja przelacznika z config/warianty.json (plik wlasciciela) - patrz
 # ustawienia_wariantow() w generate.py. Kto chce nowej sciezki, podaje --warianty.
 os.environ.setdefault("EBAY_BEZ_WARIANTOW", "1")
+# Fixture'y (feed, raport aktywnych, listy reczne) maja gole SKU niemieckich aukcji.
+# Testy przypinaja wiec Niemcy bez sufiksu, niezaleznie od config/kraje/de.json -
+# sufiks DE ma wlasne testy (SufiksNiemiec w test_generate.py).
+os.environ.setdefault("EBAY_SUFIKSY_TESTOW", '{"de": ""}')
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -459,7 +463,7 @@ class PrzelacznikTests(unittest.TestCase):
 
     @classmethod
     def przebieg(cls, tryb, raport=None, wlaczone=True, feed=FEED, kraj="de", ustawienia=None, reczne=None,
-                 gw=None):
+                 gw=None, sufiks_z_configu=False):
         wynik = Path(tempfile.mkdtemp())
         polecenie = [sys.executable, str(ROOT / "src" / "generate.py"), "--kraj", kraj, "--tryb", tryb,
                      "--feed-file", str(feed), "--raport", str(raport or ROOT / "tests" / "fixtures" / "aktywne.csv"),
@@ -472,9 +476,38 @@ class PrzelacznikTests(unittest.TestCase):
         lista_gw = Path(tempfile.mkdtemp()) / "gwarancja-24.csv"
         lista_gw.write_text("SKU;ID\n" + (gw or ""), encoding="utf-8")
         polecenie += ["--gw-lista", str(lista_gw)]
-        kod = subprocess.run(polecenie, check=False, capture_output=True)
+        # sufiks_z_configu: prawdziwy sufiks rynku z config/kraje (bez przypiecia testow)
+        srodowisko = {k: v for k, v in os.environ.items()
+                      if not (sufiks_z_configu and k == "EBAY_SUFIKSY_TESTOW")}
+        kod = subprocess.run(polecenie, check=False, capture_output=True, env=srodowisko)
         assert kod.returncode in (0, 2), kod.stderr.decode("utf-8", "replace")[-2000:]
         return wynik, json.loads((wynik / "generation-report.json").read_text(encoding="utf-8"))
+
+    def test_niemcy_z_sufiksem_de_w_nowej_sciezce(self):
+        """3.12.2026: Niemcy z sufiksem DE - nowa sciezka dopisuje go po myslniku,
+        GW24 laptopa takze. Bez dubli SKU."""
+        wynik, raport = self.przebieg("pierwsze", gw=";7681\n",
+                                      sufiks_z_configu=True)
+        _, wiersze = self.add(wynik)
+        sku = [x["CustomLabel"] for x in wiersze if x["CustomLabel"]]
+        self.assertTrue(sku)
+        self.assertEqual(len(sku), len(set(sku)))
+        self.assertTrue(all(s.endswith("DE") for s in sku), sku)
+        nowe = [s for s in sku if "SHOPER-ID:" in s]
+        self.assertIn("WSHOPER-ID:7681-8GB-256GB-DE", nowe)
+        self.assertIn("SHOPER-ID:7681:warianty-DE", nowe)
+        self.assertIn("WSHOPER-ID:7681-8GB-256GB-GW24-DE", nowe)
+        self.assertTrue(all(s.endswith("-DE") for s in nowe), nowe)
+
+    def test_niemcy_z_sufiksem_reczna_ilosc_tylko_z_de(self):
+        """Ilosc z sku-reczne.csv dopasowujemy dokladnie, wiec po wlaczeniu sufiksu DE
+        goly wpis '4220;0' przestaje dotyczyc Niemiec - trzeba wpisac '4220DE;0'."""
+        def nowe(reczne):
+            wynik, _ = self.przebieg("pierwsze", reczne=reczne, sufiks_z_configu=True)
+            return {x["CustomLabel"]: x for x in self.add(wynik)[1] if x["Relationship"] == ""}
+        self.assertIn(self.BAZA + "-DE", nowe("4220;0;\n"))
+        self.assertNotIn(self.BAZA + "-DE", nowe("4220DE;0;\n"))
+        self.assertEqual(nowe("4220DE;5;\n")[self.BAZA + "-DE"]["*Quantity"], "5")
 
     @staticmethod
     def add(katalog):

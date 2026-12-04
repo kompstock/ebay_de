@@ -14,6 +14,10 @@ from pathlib import Path
 # Testy nie czytaja przelacznika z config/warianty.json (plik wlasciciela) - patrz
 # ustawienia_wariantow() w generate.py. Kto chce nowej sciezki, podaje --warianty.
 os.environ.setdefault("EBAY_BEZ_WARIANTOW", "1")
+# Fixture'y (feed, raport aktywnych, listy reczne) maja gole SKU niemieckich aukcji.
+# Testy przypinaja wiec Niemcy bez sufiksu, niezaleznie od config/kraje/de.json -
+# sufiks DE ma wlasne testy (SufiksNiemiec w test_generate.py).
+os.environ.setdefault("EBAY_SUFIKSY_TESTOW", '{"de": ""}')
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))

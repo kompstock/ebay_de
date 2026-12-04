@@ -1736,7 +1736,15 @@ def wczytaj_kraj(kod: str) -> dict:
         dostepne = sorted(p.stem for p in (ROOT / "config" / "kraje").glob("*.json"))
         raise SystemExit(f"nie znam kraju '{kod}' - brak {sciezka.relative_to(ROOT)}. "
                          f"Dostepne: {', '.join(dostepne) or '(zadnego)'}")
-    return load_json(sciezka)
+    kraj = load_json(sciezka)
+    # Testy przypinaja sufiks SKU rynku (np. '{"de": ""}'), zeby zmiana w configu
+    # wlasciciela nie wywracala testow pisanych na golych SKU z fixture'ow - tak samo
+    # jak EBAY_BEZ_WARIANTOW. W prawdziwym przebiegu zmiennej nie ma.
+    if os.environ.get("EBAY_SUFIKSY_TESTOW"):
+        przypiete = json.loads(os.environ["EBAY_SUFIKSY_TESTOW"])
+        if kod.lower() in przypiete:
+            kraj["sufiks_sku"] = przypiete[kod.lower()]
+    return kraj
 def sprawdz_kraj(kraj: dict, cfg: dict) -> list[str]:
     """Czy kraj ma komplet tego, czego potrzebuje, zanim cokolwiek powstanie.
 
