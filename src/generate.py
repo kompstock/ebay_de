@@ -1875,12 +1875,19 @@ def ustawienia_wariantow(settings: dict) -> tuple[dict | None, list, list[str]]:
         cennik = load_json(sciezka)
     except ValueError as exc:
         return None, [], [f"{sciezka.name}: plik nie jest poprawnym JSON-em ({exc})"]
-    wlaczone = cennik.get("wlaczone")
-    if isinstance(wlaczone, (list, tuple)):
-        rynek = str(settings.get("kod", "")).strip().upper()
-        wlaczone = bool(rynek) and rynek in {str(x).strip().upper() for x in wlaczone}
-    if not wlaczone:
+    rynek = str(settings.get("kod", "")).strip().upper()
+
+    def na_tym_rynku(przelacznik) -> bool:
+        if isinstance(przelacznik, (list, tuple)):
+            return bool(rynek) and rynek in {str(x).strip().upper() for x in przelacznik}
+        return bool(przelacznik)
+
+    if not na_tym_rynku(cennik.get("wlaczone")):
         return None, [], []
+    # Komputery stacjonarne maja osobny przelacznik w tym samym zapisie (10.12.2026):
+    # przejscie wymaga usuniecia ich starych ofert, wiec rynek po rynku, jak laptopy.
+    cennik = dict(cennik, **{oferty_wariantowe.KOMPUTERY_NA_RYNKU:
+                             na_tym_rynku(cennik.get("komputery_wlaczone", False))})
     limity, bledy = warianty.wczytaj_limity(
         ROOT / (cennik.get("limity_plik") or WARIANTY_LIMITY_DOMYSLNIE))
     return cennik, limity, warianty.sprawdz_cennik(cennik) + bledy
@@ -2311,8 +2318,9 @@ def generate(feed_bytes, nbp, cfg, output_dir: Path, tryb: str, raport: Path | N
                 # i tak dostalaby nazajutrz z pliku stanow - pelny stan w pliku Add
                 # (np. 923 sztuki) zjadlby limit sprzedazy jedna oferta. Zwykla oferta
                 # wpisu bazowego ('WSHOPER-ID:<ID>-...') liczy sie jak warianty: od progu
-                # stanu bazy, stala liczba sztuk. Reszta (komputery, GW24) - wedlug progow
-                # stanow starej sciezki. Ilosc 0 = nie wystawiamy, eBay jej nie przyjmie.
+                # stanu bazy, stala liczba sztuk - takze GW24 i komputery w nowym zapisie.
+                # Reszta (stare SKU) - wedlug progow stanow starej sciezki. Ilosc 0 = nie
+                # wystawiamy, eBay jej nie przyjmie.
                 stan_w_magazynie = int(wiersz["*Quantity"])
                 if attrs.get("SKU", "") in reczne_bazy:
                     ilosc_startowa = min(reczne_bazy[attrs["SKU"]]["ilosc"], stan_w_magazynie)
@@ -2530,6 +2538,9 @@ def generate(feed_bytes, nbp, cfg, output_dir: Path, tryb: str, raport: Path | N
         "warianty": ({"wlaczone": True, "rodzin": len(plan_wariantow["rodziny"]),
                       "w_poczekalni": len(plan_wariantow["poczekalnia"]),
                       "gw24_po_id_shopera": len(plan_wariantow.get("gw24") or {}),
+                      "komputery": bool(plan_wariantow.get("komputery")),
+                      "pojedyncze_po_id_shopera": len(plan_wariantow.get("pojedyncze") or {}),
+                      "bez_rodziny": (plan_wariantow.get("bez_rodziny") or [])[:40],
                       "poczekalnia_wg_powodu": oferty_wariantowe.poczekalnia_wg_powodu(
                           plan_wariantow["poczekalnia"]),
                       "poczekalnia_duble": [

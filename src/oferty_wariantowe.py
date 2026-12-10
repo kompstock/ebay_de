@@ -379,6 +379,14 @@ def wiersze_aktualizacji(rodziny: list[dict], na_ebay: dict[str, dict], cfg: dic
 
 
 TYP_LAPTOPA = "Notebook"
+# Komputery stacjonarne (decyzja wlasciciela z 10.12.2026): na rynku z
+# 'komputery_wlaczone' ida ta sama droga co laptopy - SKU z ID Shopera, warianty
+# RAM/dysk z TEGO SAMEGO cennika co laptopy ("na ten moment"). Typ bazowy, bez
+# attrs: obejmuje tez nowe zestawy ('Desktop-PC nowy').
+TYP_KOMPUTERA = "Desktop-PC"
+# Klucz, ktory ustawienia_wariantow() dopisuje do cennika: czy na TYM rynku
+# komputery ida nowa sciezka. W pliku warianty.json stoi 'komputery_wlaczone'.
+KOMPUTERY_NA_RYNKU = "komputery_na_rynku"
 
 
 def przygotuj(produkty: list, cfg: dict, g, cennik: dict, limity: list[dict],
@@ -391,7 +399,11 @@ def przygotuj(produkty: list, cfg: dict, g, cennik: dict, limity: list[dict],
         dzieki temu jego zwykla oferte wystawia, aktualizuje i zeruje ta sama,
         stara czesc generatora co kazda inna aukcje (cena, progi stanow, kupon);
       * wpisy z poczekalni ZNIKAJA - nie sa wystawiane;
-      * reszta (komputery, laptopy bez rodziny, blizniaki GW24) zostaje bez zmian.
+      * towar nowej sciezki BEZ rodziny (brak procesora albo klasy w Shoperze, np. nowe
+        zestawy do gier) dostaje SKU 'WSHOPER-ID:<ID>-<RAM>-<dysk>' i idzie jako zwykla
+        oferta bez wariantow (od 10.12.2026; nieczytelny RAM/dysk = stare SKU);
+      * blizniaki GW24 dostaja 'WSHOPER-ID:...-GW24-<rynek>';
+      * reszta (komputery na rynku bez 'komputery_wlaczone', monitory...) bez zmian.
     'sku_na_ebay' to wszystkie SKU z raportu aktywnych ofert tego rynku: stad
     wiadomo, na ktorych wpisach stoja juz oferty (przypiecie po ID Shopera).
     """
@@ -409,9 +421,18 @@ def przygotuj(produkty: list, cfg: dict, g, cennik: dict, limity: list[dict],
                "zrodlo_procesora": g.zrodlo_procesora, "clean_capacity": g.clean_capacity,
                "marki": g.MARKI_ZNANE, "condition_class": g.condition_class,
                "nazwa_modelu": g.nazwa_modelu}
-    laptopy = [(o, a) for o, a in produkty
-               if g.typ_produktu(g.text(o.find("./cat")), settings, a) == TYP_LAPTOPA
-               and not blizniak_gw(a)]
+    komputery = bool(cennik.get(KOMPUTERY_NA_RYNKU))
+
+    def typ_bazowy(offer) -> str:
+        return g.typ_produktu(g.text(offer.find("./cat")), settings)
+
+    def nowa_sciezka(offer, attrs: dict) -> bool:
+        if g.typ_produktu(g.text(offer.find("./cat")), settings, attrs) == TYP_LAPTOPA:
+            return True
+        return komputery and typ_bazowy(offer) == TYP_KOMPUTERA
+
+    typy_gw24 = {TYP_LAPTOPA} | ({TYP_KOMPUTERA} if komputery else set())
+    laptopy = [(o, a) for o, a in produkty if nowa_sciezka(o, a) and not blizniak_gw(a)]
     # Oferta GW24 niesie ID oryginalu, ale nie przypina rodziny - inaczej jej wpis
     # moglby przejac baze rodziny od wpisu, na ktorym stoja oferty.
     przypiete = {r["id"] for r in map(warianty.rozloz_sku, sku_na_ebay)
@@ -422,13 +443,31 @@ def przygotuj(produkty: list, cfg: dict, g, cennik: dict, limity: list[dict],
     for rodzina in wynik["rodziny"]:
         baza = rodzina["baza"]
         baza["attrs"]["SKU"] = warianty.sku_bazy(rodzina["id_bazy"], baza["ram"], baza["dysk"], dopiski)
+    # Towar nowej sciezki bez rodziny (10.12.2026): zwykla oferta, ale juz z SKU po ID
+    # Shopera - zeby na eBayu nie zostaly stare SKU. Gdy wpis kiedys dostanie rodzine
+    # i zostanie jej baza, SKU sie nie zmieni (ten sam zapis co sku_bazy rodziny).
+    bez_rodziny = {(x["id"], x["sku"]): x for x in wynik["bez_rodziny"]}
+    pojedyncze: dict[str, str] = {}
+    for offer, attrs in zostaja:
+        wpis = bez_rodziny.get((offer.get("id", ""), attrs.get("SKU", "")))
+        if wpis is None:
+            continue
+        id_ = (offer.get("id", "") or "").strip()
+        ram = warianty.pojemnosc_gb(attrs.get(warianty.POLE_RAM, ""))
+        dysk = warianty.pojemnosc_gb(attrs.get(warianty.POLE_DYSKU, ""))
+        if not (id_.isdigit() and ram and dysk):
+            continue                          # nieczytelna konfiguracja - zostaje stare SKU
+        nowe = warianty.sku_bazy(id_, ram, dysk, dopiski)
+        pojedyncze[nowe] = attrs.get("SKU", "")
+        wpis["nowe_sku"] = nowe
+        attrs["SKU"] = nowe
     # Oferta GW24 laptopa (decyzja wlasciciela z 18.11.2026): ten sam zapis co zwykla
     # oferta bazy, z GW24 przed znacznikiem rynku - 'WSHOPER-ID:10207-8GB-256GB-GW24-FRA'.
     # Dalej zwykla oferta jednej konfiguracji, bez wyboru RAM i dysku.
     gw24: dict[str, str] = {}
     for offer, attrs in zostaja:
         # typ bazowy (bez attrs): z attrs blizniak to juz "Notebook GW24"
-        if not blizniak_gw(attrs) or g.typ_produktu(g.text(offer.find("./cat")), settings) != TYP_LAPTOPA:
+        if not blizniak_gw(attrs) or typ_bazowy(offer) not in typy_gw24:
             continue
         id_ = (offer.get("id", "") or "").strip()
         ram = warianty.pojemnosc_gb(attrs.get(warianty.POLE_RAM, ""))
@@ -440,7 +479,7 @@ def przygotuj(produkty: list, cfg: dict, g, cennik: dict, limity: list[dict],
         attrs["SKU"] = nowe
     return {"produkty": zostaja, "rodziny": wynik["rodziny"], "poczekalnia": wynik["poczekalnia"],
             "bez_rodziny": wynik["bez_rodziny"], "dopiski": dopiski, "ofert_w_pliku": 0,
-            "aktualizacja": None, "gw24": gw24}
+            "aktualizacja": None, "gw24": gw24, "pojedyncze": pojedyncze, "komputery": komputery}
 
 
 def reczne_ilosci(plan: dict, reczne: dict) -> dict[str, dict]:
@@ -474,8 +513,9 @@ def reczne_ilosci(plan: dict, reczne: dict) -> dict[str, dict]:
         rodzina["aktywna"] = ilosc > 0
         for v in rodzina["warianty"]:
             v["stan"] = ilosc
-    # Oferty GW24 w nowym zapisie: wpis po nowym SKU albo po starym ('4771GW24FRA').
-    for nowe_sku, stare_sku in (plan.get("gw24") or {}).items():
+    # Oferty GW24 i pojedyncze (bez rodziny) w nowym zapisie: wpis po nowym SKU albo po
+    # starym ('4771GW24FRA', '6293FRA').
+    for nowe_sku, stare_sku in {**(plan.get("gw24") or {}), **(plan.get("pojedyncze") or {})}.items():
         wpis = next((k for k in (nowe_sku, stare_sku) if k and reczne.get(k) is not None), None)
         if wpis is not None:
             wynik[nowe_sku] = {"ilosc": int(reczne[wpis]), "wpis": wpis}

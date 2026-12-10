@@ -483,6 +483,84 @@ class PrzelacznikTests(unittest.TestCase):
         assert kod.returncode in (0, 2), kod.stderr.decode("utf-8", "replace")[-2000:]
         return wynik, json.loads((wynik / "generation-report.json").read_text(encoding="utf-8"))
 
+    # 10.12.2026: komputery stacjonarne na nowa sciezke ('komputery_wlaczone').
+    # Feed testowy: 3959 = ID 6874 HP EliteDesk 800 G4 (47 szt., komplet danych),
+    # 10362 = ID 8836 nowy zestaw Logic bez procesora i klasy (16 szt.).
+    def z_komputerami(self, komputery=True, **reszta):
+        plik = Path(tempfile.mkdtemp()) / "warianty-komputery.json"
+        plik.write_text(json.dumps(dict(json.loads(self.ustawienia.read_text(encoding="utf-8")),
+                                        komputery_wlaczone=komputery)), encoding="utf-8")
+        return self.przebieg(reszta.pop("tryb", "pierwsze"), ustawienia=plik, **reszta)
+
+    def test_komputery_bez_przelacznika_po_staremu(self):
+        sku = [x["CustomLabel"] for x in self.add(self.dodanie)[1]]
+        self.assertIn("3959", sku)
+        self.assertIn("10362", sku)
+        self.assertFalse([s for s in sku if ":6874" in s or ":8836" in s], sku)
+        self.assertFalse(self.raport_dodania["warianty"]["komputery"])
+        self.assertEqual(self.raport_dodania["warianty"]["pojedyncze_po_id_shopera"], 0)
+
+    def test_komputery_wlaczone_nowe_sku_i_warianty(self):
+        wynik, raport = self.z_komputerami()
+        wiersze = self.add(wynik)[1]
+        sku = [x["CustomLabel"] for x in wiersze]
+        self.assertEqual(len(sku), len(set(s for s in sku)), "bez dubli SKU")
+        self.assertNotIn("3959", sku)
+        self.assertNotIn("10362", sku)
+        zwykle = {x["CustomLabel"]: x for x in wiersze if x["Relationship"] == ""}
+        self.assertEqual(zwykle["WSHOPER-ID:6874-8GB-240GB"]["*Quantity"], "2")
+        self.assertEqual(zwykle["WSHOPER-ID:6874-8GB-240GB"]["*Category"], "179")
+        self.assertIn("SHOPER-ID:6874:warianty", zwykle)
+        warianty_pc = [x for x in wiersze if x["CustomLabel"].startswith("SHOPER-ID:6874-")]
+        self.assertTrue(warianty_pc and all(x["Relationship"] == "Variation" for x in warianty_pc))
+        self.assertIn("SHOPER-ID:6874-16GB-480GB", [x["CustomLabel"] for x in warianty_pc])
+        # zestaw bez procesora i klasy: sama zwykla oferta, ale juz z nowym SKU
+        self.assertEqual(zwykle["WSHOPER-ID:8836-32GB-1TB"]["*Quantity"], "2")
+        self.assertFalse([s for s in sku if s.startswith("SHOPER-ID:8836")])
+        self.assertTrue(raport["warianty"]["komputery"])
+        self.assertEqual(raport["warianty"]["pojedyncze_po_id_shopera"], 1)
+        self.assertEqual([(x["id"], x["nowe_sku"]) for x in raport["warianty"]["bez_rodziny"]],
+                         [("8836", "WSHOPER-ID:8836-32GB-1TB")])
+        # laptopy bez zmian
+        self.assertIn(self.BAZA, zwykle)
+
+    def test_komputery_tylko_na_wymienionych_rynkach(self):
+        wynik, raport = self.z_komputerami(["FR"])
+        sku = [x["CustomLabel"] for x in self.add(wynik)[1]]
+        self.assertIn("3959", sku)
+        self.assertFalse(raport["warianty"]["komputery"])
+        francja = self.katalog / "warianty-fr-komputery.json"
+        francja.write_text(json.dumps(dict(json.loads(self.ustawienia.read_text(encoding="utf-8")),
+                                           wlaczone=["fr"], komputery_wlaczone=["fr"])), encoding="utf-8")
+        wynik_fr, _ = self.przebieg("pierwsze", kraj="fr", ustawienia=francja)
+        sku_fr = [x["CustomLabel"] for x in self.add(wynik_fr)[1]]
+        self.assertIn("WSHOPER-ID:6874-8GB-240GB-FRA", sku_fr)
+        self.assertNotIn("3959FRA", sku_fr)
+
+    def test_komputery_reczna_ilosc_i_gw24_po_starym_sku(self):
+        wynik, raport = self.z_komputerami(reczne="10362;0;\n3959;5;\n", gw=";6874\n")
+        wiersze = self.add(wynik)[1]
+        zwykle = {x["CustomLabel"]: x for x in wiersze if x["Relationship"] == ""}
+        self.assertNotIn("WSHOPER-ID:8836-32GB-1TB", zwykle, "stary wpis '10362;0' dalej blokuje")
+        self.assertEqual(zwykle["WSHOPER-ID:6874-8GB-240GB"]["*Quantity"], "5")
+        self.assertEqual({x["*Quantity"] for x in wiersze if x["CustomLabel"].startswith("SHOPER-ID:6874-")},
+                         {"5"})
+        self.assertIn("WSHOPER-ID:6874-8GB-240GB-GW24", zwykle)
+        self.assertEqual(raport["sku_reczne"]["przepisane_na_oferty_shoper_id"],
+                         {"WSHOPER-ID:6874-8GB-240GB": "3959", "WSHOPER-ID:8836-32GB-1TB": "10362"})
+
+    def test_komputery_stara_aukcja_zerowana_w_aktualizacji(self):
+        # Po przelaczeniu stara aukcja '3959' nie ma juz swojego SKU w feedzie - dostaje 0,
+        # a nie stoi obok nowej oferty z pelnym stanem.
+        # (raport_ebay ma juz aukcje komputera '3959' z 3 sztukami). W tym malym raporcie
+        # to 1 z 2 zwyklych aukcji, wiec bezpiecznik zatrzymuje przebieg - i wlasnie po
+        # nim widac, ze '3959' idzie do zera. Na prawdziwym rynku ~20 z ~280 (7%).
+        _, raport = self.z_komputerami(tryb="aktualizacja", raport=self.raport_ebay())
+        self.assertEqual(raport["w_tym_zerowanych"], 1)
+        self.assertTrue(any("zerowanie objelo by 1 z 2" in b for b in raport["blokady"]), raport["blokady"])
+        _, bez = self.przebieg("aktualizacja", raport=self.raport_ebay())
+        self.assertEqual(bez["w_tym_zerowanych"], 0, "bez przelacznika komputer zostaje")
+
     def test_niemcy_z_sufiksem_de_w_nowej_sciezce(self):
         """3.12.2026: Niemcy z sufiksem DE - nowa sciezka dopisuje go po myslniku,
         GW24 laptopa takze. Bez dubli SKU."""
