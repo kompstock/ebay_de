@@ -282,7 +282,8 @@
     ]
   },
   "cena": {
-    "dopisek_eur": 1
+    "dopisek_eur": 1,
+    "prowizja": 0.0685
   },
   "_cena": "Nadpisuje wybrane pozycje bloku 'cena' z settings.json - reszta sie dziedziczy. Tu tylko dopisek, zeby ceny rynkow sie od siebie roznily. Nowy kraj moze tu nadpisac tez wysylke albo ADS."
 }

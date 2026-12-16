@@ -119,7 +119,8 @@
   },
   "katalog_szablonow": "templates/es",
   "cena": {
-    "dopisek_eur": 3
+    "dopisek_eur": 3,
+    "prowizja": 0.0535
   },
   "_cena": "Nadpisuje wybrane pozycje bloku 'cena' z settings.json - reszta sie dziedziczy. Dopisek 3 EUR, zeby ceny rynkow sie od siebie roznily: Niemcy 0, Wlochy 1, Hiszpania 3.",
   "_profile_kraju": "Nakladka jezykowa na 'profile_produktu' z settings.json. Klucze musza sie zgadzac z nazwami profili. Tu wchodzi tylko to, co czyta kupujacy albo slownik eBaya - reszta profilu (reguly, ConditionID, kategorie) zostaje wspolna.",

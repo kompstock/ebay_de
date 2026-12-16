@@ -1571,9 +1571,26 @@ class ModelCeny(unittest.TestCase):
         wyniki = {}
         for kod in ("de", "it"):
             kraj = json.loads((ROOT / "config" / "kraje" / f"{kod}.json").read_text(encoding="utf-8"))
-            ust = dict(s, cena={**s["cena"], **(kraj.get("cena") or {})})
+            # prowizje wyrownane do niemieckiej, zeby zostal sam dopisek
+            ust = dict(s, cena={**s["cena"], **(kraj.get("cena") or {}),
+                                "prowizja": s["cena"]["prowizja"]})
             wyniki[kod] = generate.cena_eur(self.oferta(1499), {"settings": ust, "rate": 4.3775})
         self.assertEqual(wyniki["it"] - wyniki["de"], 1, f"{wyniki}")
+
+    def test_prowizja_kraju_i_profilu(self):
+        """eBay.it ma wyzsza prowizje niz eBay.de, a profil produktu (akcesoria
+        12%) nadpisuje prowizje kraju - tak samo jak robi to z ADS."""
+        generate, s = self.ustawienia()
+        it = json.loads((ROOT / "config" / "kraje" / "it.json").read_text(encoding="utf-8"))
+        self.assertGreater(it["cena"]["prowizja"], s["cena"]["prowizja"])
+        cfg = {"settings": s, "rate": 4.3775}
+        zwykla = generate.cena_eur(self.oferta(1499), cfg)
+        akcesoria = generate.cena_eur(self.oferta(1499), cfg, {"prowizja": 0.12})
+        c = s["cena"]
+        cel = 1499 / (1 + c["vat_zrodla"]/100) / 4.3775
+        m = 1/(1 + c["vat_wzoru"]/100) - 0.12 - c["ads"]
+        self.assertEqual(akcesoria, math.ceil((cel + c["wysylka_eur"]) / m) + int(c.get("dopisek_eur", 0)))
+        self.assertGreater(akcesoria, zwykla)
 
     def test_wraca_ta_sama_kwota_w_zlotowkach(self):
         """Pelna petla: zlotowki -> euro -> cena -> sprzedaz -> z powrotem zlotowki.

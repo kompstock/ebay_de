@@ -1663,7 +1663,8 @@ def cena_eur(offer, cfg, profil: dict | None = None) -> int:
     pln = float((offer.get("price") or "0").replace(",", "."))
     cel = pln / (1 + float(c["vat_zrodla"]) / 100) / cfg["rate"]
     cel *= float((profil or {}).get("mnoznik_ceny", 1))
-    oplaty = float(c["prowizja"]) + float((profil or {}).get("ads", c["ads"]))
+    oplaty = (float((profil or {}).get("prowizja", c["prowizja"]))
+              + float((profil or {}).get("ads", c["ads"])))
     zostaje_z_euro = 1 / (1 + float(c["vat_wzoru"]) / 100) - oplaty
     if zostaje_z_euro <= 0:
         raise ValueError(f"oplaty {oplaty:.0%} zjadaja cala cene przy VAT "

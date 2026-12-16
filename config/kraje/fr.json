@@ -114,7 +114,8 @@
   },
   "katalog_szablonow": "templates/fr",
   "cena": {
-    "dopisek_eur": 2
+    "dopisek_eur": 2,
+    "prowizja": 0.0535
   },
   "_cena": "Doplata do ceny koncowej. Hiszpania ma 3 EUR, Francja jest blizej.",
   "profile_kraju": {
