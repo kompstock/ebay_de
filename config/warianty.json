@@ -47,12 +47,12 @@
     "128>256": 100,
     "128>512": 250,
     "128>1000": 600,
-    "128>2000": 950,
+    "128>2000": 1100,
     "256>512": 200,
     "256>1000": 550,
-    "256>2000": 850,
+    "256>2000": 1000,
     "512>1000": 350,
-    "512>2000": 700
+    "512>2000": 850
   },
 
   "_max_dysk_przy_ram": "Przy 8 GB RAM proponujemy dysk najwyzej 960 GB - wiekszy dysk z najmniejsza pamiecia to konfiguracja, ktorej nikt nie kupuje.",
