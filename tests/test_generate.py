@@ -1106,6 +1106,17 @@ class OsKraju(unittest.TestCase):
         self.assertFalse(raport["ok"])
         self.assertIn("SiteID", " ".join(raport["blokady"]))
 
+    def test_kazdy_naglowek_wysyla_z_polski(self):
+        """Country w naglowku to kraj, w ktorym lezy towar. Szablon kategorii
+        eBay.nl przyszedl z Country=NL i eBay odrzucil caly plik (22.12.2026):
+        lokalizacja w Holandii, a wysylka z zagranicy. Towar jest w Polsce."""
+        pliki = [ROOT / "config" / "ebay-header.csv",
+                 *sorted((ROOT / "config" / "kraje").glob("*/ebay-header.csv"))]
+        self.assertGreater(len(pliki), 4)
+        for p in pliki:
+            akcja = p.read_text(encoding="utf-8-sig").split(";", 1)[0]
+            self.assertIn("|Country=PL|", akcja, p)
+
     def test_przekatna_w_zapisie_rynku(self):
         """Niemcy pisza '15,6 Zoll', Wlosi '15,6\"'. Aspekt jest WYMAGANY, wiec
         zly zapis to nie puste pole, tylko odrzucona oferta."""
