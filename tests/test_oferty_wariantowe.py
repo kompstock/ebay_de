@@ -111,7 +111,7 @@ class OfertaTests(unittest.TestCase):
     def test_tytul_ma_zakres_i_klase_a_opis_wszystkie_opcje(self):
         oferta = self.wiersze[0]
         ramy = sorted({v["ram"] for v in self.rodzina["warianty"]})
-        self.assertIn(f"{ramy[0]}-{ramy[-1]} GB", oferta["*Title"])
+        self.assertIn(f"{ramy[0]}-{ramy[-1]}GB", oferta["*Title"])   # od 22.12.2026 bez spacji
         self.assertLessEqual(len(oferta["*Title"]), 80)
         klasa = g.condition_class(self.rodzina["baza"]["attrs"]["Kondycja sprzętu"])
         self.assertTrue(oferta["*Title"].endswith(klasa), oferta["*Title"])

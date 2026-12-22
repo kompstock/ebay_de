@@ -463,7 +463,7 @@
       "tastatur_layout": "Die Tastatur ist mit deutschen Tastaturaufklebern angepasst (Französisch, Spanisch oder Italienisch auf Anfrage).",
       "_uwaga_tastatur_layout": "Stala, nie wartosc z feedu. Naklejki niemieckie trafiaja na kazda klawiature, wiec oryginalny uklad (QWERTY US, Nordic) nie jest tym, co dostaje kupujacy. Profile komputerow nie maja tego klucza - wiersz u nich w ogole nie wychodzi, bo klawiatura nie wchodzi w sklad zestawu.",
       "_about": "Laptop z przedluzona gwarancja - blizniak zwyklej oferty. Tworzy go src/gwarancja.py, rozpoznaje wariant po polu 'Wariant gwarancyjny'.",
-      "dopisek_tytulu": "24 Monate Garantie",
+      "dopisek_tytulu": "2 Jahre Garantie",
       "_uwaga_dopisek": "Chroniony przed obcieciem tytulu do 80 znakow. Gdyby wypadl, tytul bylby identyczny z oryginalem - czyli prawdziwy duplikat.",
       "mnoznik_ceny": 1.2,
       "_uwaga_mnoznik": "Dziala na cenie KONCOWEJ, tej ktora widzi kupujacy. 279 EUR -> 335 EUR, zawsze rowno +20%.",
@@ -552,7 +552,7 @@
         "_domyslnie": "Tower"
       },
       "_about": "Komputer poleasingowy z przedluzona gwarancja - blizniak zwyklej oferty. Nowe zestawy tu nie trafiaja: maja 24 miesiace juz w feedzie.",
-      "dopisek_tytulu": "24 Monate Garantie",
+      "dopisek_tytulu": "2 Jahre Garantie",
       "mnoznik_ceny": 1.2,
       "_uwaga_gwarancja": "C:Herstellergarantie zostaje puste - to pole gwarancji PRODUCENTA, a nasza jest gwarancja sprzedawcy. Mowi o niej opis.",
       "gwarancja": "24 Monate Garantie",
@@ -654,11 +654,11 @@
         "_domyslnie": "Tower"
       },
       "_uwaga_roznica": "UWAGA: oryginal ma juz 24 miesiace, wiec blizniak NIE oferuje wiecej gwarancji - tylko ja nazywa w tytule i kosztuje 20% wiecej. To swiadoma decyzja handlowa; jesli eBay uzna to za duplikat, usun SKU z listy.",
-      "dopisek_tytulu": "24 Monate Garantie",
+      "dopisek_tytulu": "2 Jahre Garantie",
       "mnoznik_ceny": 1.2,
       "ads": 0.1
     },
-    "_about_klasa_w_tytule": "Czy doklejac klase stanu (A, A-) na koniec tytulu. Tylko profile BEZ GW24: ich ogon to juz \"24 Monate Garantie\" i tytul dobija do 80 znakow. Zapis ustawia kraj przez \"format_klasy_tytulu\" (domyslnie sam znak). Klasa idzie do ogona CHRONIONEGO - ustepuja jej slowa pod wyszukiwarke, nie odwrotnie."
+    "_about_klasa_w_tytule": "Czy doklejac klase stanu (A, A-) na koniec tytulu. Tylko profile BEZ GW24: ich tytul ma dopisek \"2 Jahre Garantie\" i bez klasy rozni sie od oryginalu. Zapis ustawia kraj przez \"format_klasy_tytulu\" (domyslnie sam znak). Klasa idzie do ogona CHRONIONEGO - ustepuja jej slowa pod wyszukiwarke, nie odwrotnie."
   },
   "sekcja_business_notebook": "<div class=\"kpx-sec\"><h2 class=\"kpx-h2\"><span>Warum ein Business-Notebook?</span></h2><p>Ger&auml;te aus der Business-Serie werden f&uuml;r Unternehmen gebaut, nicht f&uuml;r den Elektromarkt. Das merkt man jeden Tag.</p><ul class=\"kpx-ul\"><li>Robustes Geh&auml;use aus Magnesium oder Karbon statt d&uuml;nnem Kunststoff.</li><li>F&uuml;r den t&auml;glichen Dauereinsatz entwickelt und entsprechend getestet.</li><li>Hochwertige Tastatur mit sp&uuml;rbarem Druckpunkt.</li><li>Langlebige Komponenten und lange Ersatzteilverf&uuml;gbarkeit.</li><li>Wartungsfreundlich konstruiert &ndash; Servicearbeiten sind ohne Spezialwerkzeug m&ouml;glich.</li></ul></div>",
   "_uwaga_sekcja_business": "Celowo bez obietnicy rozbudowy RAM - w wielu modelach pamiec jest wlutowana, a FAQ odsyla do kontaktu przed zakupem.",

@@ -134,7 +134,7 @@
         "Wi-Fi",
         "Microfono incorporato"
       ],
-      "dopisek_tytulu": "Garanzia 24 mesi"
+      "dopisek_tytulu": "Garanzia 2 anni"
     },
     "Desktop-PC GW24": {
       "gwarancja": "24 mesi di garanzia",
@@ -152,7 +152,7 @@
           "Zasilacz w zestawie": "Alimentatore."
         }
       },
-      "dopisek_tytulu": "Garanzia 24 mesi",
+      "dopisek_tytulu": "Garanzia 2 anni",
       "formfaktor": {
         "z_atrybutu": "Obudowa",
         "mapa": {
@@ -181,7 +181,7 @@
           "Zasilacz w zestawie": "Alimentatore."
         }
       },
-      "dopisek_tytulu": "Garanzia 24 mesi",
+      "dopisek_tytulu": "Garanzia 2 anni",
       "formfaktor": {
         "z_atrybutu": "Obudowa",
         "mapa": {
@@ -266,7 +266,7 @@
   },
   "_zdania_wiodace": "Zdanie pod kafelkami, wybierane na stale po SKU - KOLEJNOSC MA ZNACZENIE, bo zmiana przetasuje przypisania. Lista musi miec tyle samo pozycji co niemiecka. Tlumaczenie maszynowe, do przejrzenia przez Marka.",
   "_nadpisz_tlumaczenia": "Nowy zestaw nie jest poleasingowy - wspolny slownik tego nie wie, wiec kondycje opisuje sie osobno w profilu. Te napisy tez ida do oferty, wiec kraj musi je nadpisac.",
-  "_dopisek_tytulu": "Nieskracalny ogon tytulu, liczy sie do limitu 80 znakow - skracaniu podlegaja DANE TECHNICZNE od konca. Zwykla oferta ma samo 'Garanzia' (8 zn.), bliznak GW24 'Garanzia 24 mesi', bo BEZ ROZNICY W TYTULE bylby duplikatem oryginalu. Pusty napis wylacza dopisek.",
+  "_dopisek_tytulu": "Dopisek gwarancji w tytule. Od 22.12.2026 NIE jest chroniony: przy ciasnym tytule ustepuje pojemnosci dysku (priorytety w PRIORYTET_TYTULU w generate.py). Zwykla oferta ma samo 'Garanzia', bliznak GW24 'Garanzia 2 anni'; bliznak nie ma klasy stanu, wiec jego tytul i tak rozni sie od oryginalu. Pusty napis wylacza dopisek.",
   "zdania_wiodace_pecety": {
     "lista": [
       "Un computer desktop professionale potente, che gestisce senza problemi molte schede del browser aperte, video ad alta risoluzione e più programmi in esecuzione contemporaneamente.",

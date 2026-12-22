@@ -174,8 +174,13 @@ Pusta lista = funkcja śpi.
 |---|---|
 | stan magazynowy | brany z oryginału (przy stanie 1 wystawiasz dwie sztuki jednej — patrz `min_sztuk`) |
 | cena | `mnoznik_ceny` działa na **cenie końcowej**, tej którą widzi kupujący — równo +20% |
-| tytuł | dopisek „24 Monate Garantie" jest **chroniony przed obcięciem** |
+| tytuł | dopisek „2 Jahre Garantie” (FR „Garantie 2 ans”, ES „Garantía 2 años”, IT „Garanzia 2 anni”, NL „2 jaar garantie”); przy ciasnym tytule ustępuje pojemności dysku |
 | zasięg | laptopy oraz komputery: poleasingowe i nowe |
+
+**Tytuł (od 22.12.2026):** pojemności bez spacji (`8GB 256GB`). Gdy tytuł przekracza 80 znaków,
+wypada człon o najniższym priorytecie: najpierw słowa pod wyszukiwarkę, FHD, przekątna, typ dysku,
+potem dopisek gwarancji, dopiero potem dysk, RAM, procesor. „Touchscreen”, system i klasa stanu
+nie wypadają nigdy. Po skróceniu generator dokłada z powrotem to, co się jeszcze mieści.
 
 **Okres gwarancji to jedna zasada dla całego asortymentu:** oferta główna zawsze
 **12 miesięcy**, bliźniak zawsze **24** — niezależnie od tego, co sklep wpisał w feedzie

@@ -1290,64 +1290,112 @@ def render_description(szablony, attrs, images, translations, aspects, settings,
     leak = has_polish_leak(out, settings.get("wyjatki_polskiego", ()),
                            settings.get("znaki_dozwolone", ()))
     return ("", f"opis: niedotlumaczony ({leak})") if leak else (out, "")
+def pojemnosc_tytulu(wartosc: str) -> str:
+    """'16 GB' -> '16GB', '256 GB-2 TB' -> '256GB-2TB' - tylko w tytule.
+
+    Decyzja wlasciciela z 22.12.2026: zapis bez spacji na wszystkich rynkach. Kazda
+    spacja to znak, a tytul ma ich 80. Aspekty i opis zostaja przy zapisie ze slownika
+    eBaya ('16 GB'), bo tam liczy sie zgodnosc z lista dozwolonych wartosci."""
+    return re.sub(r"(\d)\s+(GB|TB|MB|Go|To|Mo)\b", r"\1\2", wartosc or "")
+
+
+def model_bez_powtorzen(marka: str, model: str) -> str:
+    """Model bez marki na poczatku i bez polskiego 'r.' przy roku.
+
+    Shoper potrafi wpisac model 'Apple MacBook Pro A1707 2017r.', co dawalo tytul
+    'Apple Apple MacBook...' z polskim skrotem w srodku obcojezycznego tytulu."""
+    model = re.sub(r"\b((?:19|20)\d{2})\s*r\.?(?=\s|$)", r"\1", model or "")
+    if marka and norm(model).startswith(norm(marka) + " "):
+        model = model[len(marka):].strip()
+    return normalize_space(model)
+
+
+# Priorytety czlonow tytulu (22.12.2026, decyzja wlasciciela). Gdy tytul nie miesci
+# sie w 80 znakach, wypada czlon o NAJNIZSZYM priorytecie, a potem probujemy wlozyc
+# z powrotem to, co sie jeszcze zmiesci. Kolejnosc wyswietlania zostaje stala.
+#   - 'Touchscreen' na poczatku, system (Win11 Pro kontra Home) i klasa stanu - nigdy
+#     nie wypadaja,
+#   - marka, model, procesor, RAM, pojemnosc dysku - przed dopiskiem gwarancji
+#     ("dysk priorytetem kosztem GW"),
+#   - dopisek gwarancji ('Garantie', '2 Jahre Garantie'),
+#   - typ dysku, przekatna, skrot rozdzielczosci, slowa pod wyszukiwarke - na koncu.
+# Typ dysku bez pojemnosci nie wchodzi: '16GB SSD' czytaloby sie jak 16 GB dysku.
+PRIORYTET_TYTULU = {"marka": 100, "model": 99, "cpu": 90, "ram": 80, "dysk": 70,
+                    "gwarancja": 60, "typ_dysku": 50, "przekatna": 40,
+                    "rozdzielczosc": 30, "slowa": 20}
+
+
 def build_title(attrs: dict, settings: dict, aspects: dict,
                 profil: dict | None = None, pamiec: dict | None = None) -> str:
     kandydaci = cpu_candidates(zrodlo_procesora(attrs),
                                settings.get("format_generacji_cpu", "{n}. Gen"))
     cpu = kandydaci[0] if kandydaci else ""
-    parts = [brand_name(attrs.get("Producent", "")), attrs.get("Model", ""),
-             cpu.replace("Intel Core ", "").replace("AMD ", ""),
-             # Oferta wariantowa podaje zakres ("8-32 GB RAM", "256 GB-2 TB") zamiast
-             # jednej konfiguracji - patrz 'pamiec' w render_description().
-             (pamiec or {}).get("ram_tytul")
-             or clean_capacity(attrs.get("Ilość pamięci RAM", ""), settings.get("jednostki_pojemnosci")),
-             (pamiec or {}).get("dysk_tytul")
-             or clean_capacity(attrs.get("Dysk", ""), settings.get("jednostki_pojemnosci")),
-             attrs.get("Typ dysku", ""),
-             screen_size_de(attrs.get("Przekątna ekranu", ""),
-                            settings.get("format_przekatnej", "{n} Zoll")),
-             # Slowa pod wyszukiwarke rynku: skrot rozdzielczosci i rzeczownik
-             # typu towaru ("Portatil", "Sobremesa"). Stoja na koncu listy
-             # skracanej, wiec przy ciasnym tytule znikaja PIERWSZE - dane
-             # techniczne sa wazniejsze niz slowa kluczowe. Rynek, ktory ich
-             # nie ustawi, dostaje tytul co do znaku taki jak dotad.
-             wpis_bez_wzgledu_na_wielkosc(settings.get("skroty_rozdzielczosci") or {},
-                                          normalize_space(attrs.get("Rozdzielczość ekranu", ""))),
-             *((profil or {}).get("slowa_tytulu") or []),
-             ]
-    # Ogon tytulu jest NIEROZERWALNY i chroniony przed obcieciem:
-    #   - sufiks systemu, bo "Win11 Pro" obciete do "Win11" gubi rzecz, ktora
-    #     realnie rozni cene (Pro kontra Home),
-    #   - dopisek wariantu, bo bez niego oferta GW24 mialaby tytul identyczny
-    #     z oryginalem, czyli bylaby prawdziwym duplikatem.
-    # Skracamy wylacznie dane techniczne, od konca.
-    # Klasa stanu na samym koncu, w ogonie CHRONIONYM przed obcieciem. Jest
-    # faktem o towarze, wiec przy ciasnym tytule ustepuja jej slowa pod
-    # wyszukiwarke ('PC Portable', 'FHD'), a nie odwrotnie.
-    # Warianty GW24 jej nie dostaja - ich ogon to juz '24 Monate Garantie'
-    # i tytul i tak dobija do osiemdziesiatki.
+    jedn = settings.get("jednostki_pojemnosci")
+    marka = brand_name(attrs.get("Producent", ""))
+    # Klasa stanu: Warianty GW24 jej nie dostaja (profil bez 'klasa_w_tytule'), wiec
+    # ich tytul rozni sie od oryginalu nawet wtedy, gdy dopisek gwarancji wypadnie.
     klasa = ""
     if (profil or {}).get("klasa_w_tytule"):
         stopien = condition_class(attrs.get("Kondycja sprzętu", ""))
         if stopien:
             klasa = settings.get("format_klasy_tytulu", "{k}").format(k=stopien)
-    ogon = [sufiks_tytulu(attrs.get("Zainstalowany system", ""), aspects),
-            normalize_space((profil or {}).get("dopisek_tytulu", "")),
-            klasa]
-    ogon_tekst = normalize_space(" ".join(x for x in ogon if x))
-    # Ekran dotykowy: slowo rynku ('Touchscreen', 'Tactile', 'Táctil') NA POCZATKU
-    # tytulu - decyzja wlasciciela z 17.11.2026. Chronione jak ogon: to cecha, ktora
-    # kupujacy filtruje, a przy dlugiej nazwie modelu ucieloby ja skracanie od konca.
-    glowa = (normalize_space(settings.get("slowo_dotyku_tytulu", ""))
-             if normalize_space(attrs.get("Ekran dotykowy", "")) == "Tak" else "")
-    limit = 80 - (len(ogon_tekst) + 1 if ogon_tekst else 0) - (len(glowa) + 1 if glowa else 0)
-    # Skracamy CALYMI czlonami, nie slowami. Ciecie w polowie czlonu dawalo
-    # smieci: "13,3" bez "Zoll", "256 GB" bez "SSD".
-    czlony = [normalize_space(x) for x in parts if normalize_space(x)]
-    while czlony and len(" ".join(czlony)) > limit:
-        czlony.pop()
-    title = normalize_space(" ".join([glowa] + czlony))
-    return normalize_space(f"{title} {ogon_tekst}") if ogon_tekst else title
+    # (klucz, tekst). Oferta wariantowa podaje zakres ("8-32GB RAM", "256GB-2TB")
+    # zamiast jednej konfiguracji - patrz 'pamiec' w render_description().
+    czlony = [
+        ("glowa", normalize_space(settings.get("slowo_dotyku_tytulu", ""))
+         if normalize_space(attrs.get("Ekran dotykowy", "")) == "Tak" else ""),
+        ("marka", marka),
+        ("model", model_bez_powtorzen(marka, attrs.get("Model", ""))),
+        # 'Intel ' przed Pentium/Celeron/Xeon to 6 znakow, ktore przy Chromebookach
+        # zabieraly z tytulu RAM ('Pentium Silver N6000' nikt nie pomyli z AMD).
+        ("cpu", re.sub(r"^Intel ", "", cpu.replace("Intel Core ", "").replace("AMD ", ""))),
+        ("ram", pojemnosc_tytulu((pamiec or {}).get("ram_tytul")
+                                 or clean_capacity(attrs.get("Ilość pamięci RAM", ""), jedn))),
+        ("dysk", pojemnosc_tytulu((pamiec or {}).get("dysk_tytul")
+                                  or clean_capacity(attrs.get("Dysk", ""), jedn))),
+        ("typ_dysku", attrs.get("Typ dysku", "")),
+        ("przekatna", screen_size_de(attrs.get("Przekątna ekranu", ""),
+                                     settings.get("format_przekatnej", "{n} Zoll"))),
+        ("rozdzielczosc", wpis_bez_wzgledu_na_wielkosc(
+            settings.get("skroty_rozdzielczosci") or {},
+            normalize_space(attrs.get("Rozdzielczość ekranu", "")))),
+        *(("slowa", s) for s in ((profil or {}).get("slowa_tytulu") or [])),
+        ("system", sufiks_tytulu(attrs.get("Zainstalowany system", ""), aspects)),
+        ("gwarancja", normalize_space((profil or {}).get("dopisek_tytulu", ""))),
+        ("klasa", klasa),
+    ]
+    czlony = [(k, normalize_space(t)) for k, t in czlony if normalize_space(t)]
+
+    def sklej(indeksy):
+        return " ".join(czlony[i][1] for i in sorted(indeksy))
+
+    def dozwolony(indeksy, i):
+        # typ dysku tylko razem z pojemnoscia dysku
+        if czlony[i][0] == "typ_dysku":
+            return any(czlony[j][0] == "dysk" for j in indeksy)
+        return True
+
+    wszystkie = set(range(len(czlony)))
+    ruchome = sorted((i for i in wszystkie if czlony[i][0] in PRIORYTET_TYTULU),
+                     key=lambda i: (PRIORYTET_TYTULU[czlony[i][0]], -i))
+    wybrane = set(wszystkie)
+    for i in ruchome:
+        if len(sklej(wybrane)) <= 80:
+            break
+        wybrane.discard(i)
+    for i in list(wybrane):
+        if not dozwolony(wybrane, i):
+            wybrane.discard(i)
+    # Dopelnienie: co wypadlo, a jeszcze sie miesci - od najwazniejszego.
+    for i in reversed(ruchome):
+        if i in wybrane:
+            continue
+        proba = wybrane | {i}
+        if len(sklej(proba)) <= 80 and dozwolony(proba, i):
+            wybrane = proba
+    tytul = sklej(wybrane)
+    # Ostatnia deska: sama glowa i ogon nie mieszcza sie (nie zdarzylo sie dotad).
+    return tytul if len(tytul) <= 80 else tytul[:80].rstrip()
 def build_row(offer, attrs, cfg, headers, review, pamiec: dict | None = None):
     settings, translations = cfg["settings"], cfg["translations"]
     aspects, manufacturers = cfg["aspects"], cfg["manufacturers"]

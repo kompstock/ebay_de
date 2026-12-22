@@ -605,7 +605,7 @@ class WariantGwarancyjny(unittest.TestCase):
                       f"pominieto: {self.raport.get('gw_pominieto')}")
         o, g = self.wg_sku["10362"], self.wg_sku["10362GW24"]
         self.assertNotEqual(o["*Title"], g["*Title"], "blizniak bez roznicy w tytule")
-        self.assertIn("24 Monate Garantie", g["*Title"])
+        self.assertIn("2 Jahre Garantie", g["*Title"])
         self.assertGreater(float(g["*StartPrice"]), float(o["*StartPrice"]),
                            "blizniak musi byc drozszy")
         self.assertEqual(g["*ConditionID"], "1000", "nowy zestaw zostaje nowy")
@@ -653,7 +653,7 @@ class WariantGwarancyjny(unittest.TestCase):
         org = self.wg_sku[self.ORYGINAL]["*Title"]
         gw = self.wg_sku[self.BLIZNIAK]["*Title"]
         self.assertNotEqual(org, gw)
-        self.assertIn("24 Monate Garantie", gw)
+        self.assertIn("2 Jahre Garantie", gw)
         self.assertLessEqual(len(gw), 80)
         self.assertRegex(gw, r"\bWin\d+\b", "sufiks systemu nie moze zostac uciety")
         self.assertNotRegex(gw, r"\bWin\d+ (Pro|Home)\b",
@@ -2886,6 +2886,104 @@ class KlasaWTytule(unittest.TestCase):
             tytul = g.build_title(dlugi, {"slowo_dotyku_tytulu": "Touchscreen"}, aspects, profil)
             self.assertLessEqual(len(tytul), 80, tytul)
             self.assertTrue(tytul.startswith("Touchscreen ") and tytul.endswith(" A"), tytul)
+
+
+class TytulPriorytety(unittest.TestCase):
+    """Decyzje wlasciciela z 22.12.2026: pojemnosci bez spacji, dysk wazniejszy od
+    dopisku gwarancji, 'Touchscreen' nie wypada. Wczesniej generator obcinal od
+    konca calymi czlonami za chronionym ogonem '24 Monate Garantie', przez co
+    tytul GW24 gubil dysk, choc mial 5 wolnych znakow."""
+
+    def modul(self):
+        sys.path.insert(0, str(ROOT / "src"))
+        import generate
+        return generate
+
+    def tytul(self, model="ThinkPad T14 Gen 1", dopisek="2 Jahre Garantie", klasa=False,
+              dotyk=False, typ="SSD", producent="Lenovo"):
+        g = self.modul()
+        settings = {"format_przekatnej": "{n} Zoll", "slowo_dotyku_tytulu": "Touchscreen"}
+        aspects = {"sufiks_tytulu": {"Windows 11 Pro": "Win11"}}
+        attrs = {"Producent": producent, "Model": model,
+                 "Procesor": "AMD Ryzen 5 PRO 4650U", "Ilość pamięci RAM": "16 GB",
+                 "Dysk": "256 GB", "Typ dysku": typ, "Przekątna ekranu": '14"',
+                 "Zainstalowany system": "Windows 11 Pro",
+                 "Kondycja sprzętu": "[Klasa A-] laptop poleasingowy",
+                 "Ekran dotykowy": "Tak" if dotyk else "Nie"}
+        profil = {"dopisek_tytulu": dopisek, "slowa_tytulu": ["Laptop"]}
+        if klasa:
+            profil["klasa_w_tytule"] = True
+        return g.build_title(attrs, settings, aspects, profil)
+
+    def test_pojemnosci_bez_spacji(self):
+        t = self.tytul()
+        self.assertIn(" 16GB 256GB ", t)
+        self.assertNotRegex(t, r"\d (GB|TB)\b")
+
+    def test_tytul_gw24_ma_dysk(self):
+        """Przypadek z eBay.nl, oferta 9996 GW24: dysk wypadal przy 75 znakach."""
+        t = self.tytul(dopisek="24 maanden garantie")
+        self.assertIn("256GB", t)
+        self.assertLessEqual(len(t), 80)
+
+    def test_dysk_wazniejszy_od_dopisku_gwarancji(self):
+        # z dopiskiem 85 znakow: musi wypasc gwarancja, nie dysk
+        t = self.tytul(model="ThinkPad T14 Gen 1 Dluzszy", dopisek="2 Jahre Garantie")
+        self.assertLessEqual(len(t), 80, t)
+        self.assertIn("16GB 256GB", t)
+        self.assertNotIn("Garantie", t)
+        self.assertTrue(t.endswith("Win11"), t)
+
+    def test_gwarancja_wazniejsza_od_typu_dysku_i_przekatnej(self):
+        t = self.tytul(dopisek="2 Jahre Garantie")
+        self.assertLessEqual(len(t), 80, t)
+        self.assertTrue(t.endswith("Win11 2 Jahre Garantie"), t)
+        self.assertNotIn("SSD", t)
+        self.assertNotIn("Laptop", t)
+
+    def test_dotyk_i_klasa_zostaja(self):
+        t = self.tytul(model="ThinkPad T14s Gen 2 Bardzo Dluga Nazwa", klasa=True, dotyk=True,
+                       dopisek="Garantie")
+        self.assertTrue(t.startswith("Touchscreen "), t)
+        self.assertTrue(t.endswith(" A-"), t)
+        self.assertIn("256GB", t)
+        self.assertLessEqual(len(t), 80, t)
+
+    def test_typ_dysku_nigdy_bez_pojemnosci(self):
+        """'16GB SSD' czytaloby sie jak 16 GB dysku."""
+        g = self.modul()
+        attrs = {"Producent": "Lenovo", "Model": "X" * 40, "Procesor": "i5-8265U",
+                 "Ilość pamięci RAM": "16 GB", "Dysk": "1 TB", "Typ dysku": "SSD",
+                 "Zainstalowany system": "Windows 11 Pro"}
+        t = g.build_title(attrs, {"slowo_dotyku_tytulu": "Touchscreen"},
+                          {"sufiks_tytulu": {"Windows 11 Pro": "Win11"}},
+                          {"dopisek_tytulu": "Y" * 15})
+        self.assertLessEqual(len(t), 80, t)
+        if "SSD" in t:
+            self.assertIn("1TB SSD", t)
+
+    def test_dopelnia_wolne_miejsce(self):
+        """Dlugi procesor nie moze zabierac ze soba RAM-u (Chromebook 10612: tytul
+        mial 60 znakow, bez procesora i pamieci). Po skroceniu wraca to, co sie
+        jeszcze miesci."""
+        g = self.modul()
+        attrs = {"Producent": "HP", "Model": "Chromebook Fortis 14 G10",
+                 "Procesor": "Intel Pentium Silver N6000 Bardzo Dlugi Opis Procesora",
+                 "Ilość pamięci RAM": "8 GB", "Dysk": "64 GB", "Typ dysku": "eMMC",
+                 "Zainstalowany system": "Chrome OS", "Ekran dotykowy": "Tak"}
+        t = g.build_title(attrs, {"slowo_dotyku_tytulu": "Touchscreen"},
+                          {"sufiks_tytulu": {"Chrome OS": "ChromeOS"}},
+                          {"dopisek_tytulu": "Garantie"})
+        self.assertLessEqual(len(t), 80, t)
+        self.assertIn("Pentium Silver N6000 8GB", t)
+        self.assertNotIn("Intel Pentium", t)
+        self.assertGreater(len(t), 70, t)
+
+    def test_marka_nie_powtarza_sie_i_bez_polskiego_roku(self):
+        t = self.tytul(model="Apple MacBook Pro A1707 2017r.", producent="Apple")
+        self.assertTrue(t.startswith("Apple MacBook Pro A1707 2017 "), t)
+        self.assertNotIn("Apple Apple", t)
+        self.assertNotIn("r.", t)
 
 
 class SkrotSystemuWTytule(unittest.TestCase):
