@@ -12,6 +12,7 @@ on:
           - it
           - es
           - fr
+          - nl
           - wszystkie
       tryb:
         description: "Co zrobić"
