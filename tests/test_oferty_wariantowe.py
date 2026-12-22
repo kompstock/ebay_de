@@ -930,7 +930,7 @@ class PrzelacznikTests(unittest.TestCase):
 class RynkiTests(unittest.TestCase):
     def test_kazdy_rynek_sklada_oferte_w_swoim_jezyku(self):
         nazwy = {}
-        for kraj in ("de", "it", "es", "fr"):
+        for kraj in ("de", "it", "es", "fr", "nl"):
             cfg, rodziny = srodowisko(kraj)
             wiersze, blad = ow.zbuduj_oferte(rodziny["4220"], cfg, cfg["headers"], g, _Bez(),
                                              [cfg["kraj"].get("sufiks_sku", "")])
@@ -938,7 +938,8 @@ class RynkiTests(unittest.TestCase):
             self.assertEqual(ow.sprawdz_oferte(wiersze), [], kraj)
             nazwy[kraj] = wiersze[0]["RelationshipDetails"].split("=")[0]
         self.assertEqual(nazwy["de"], "Arbeitsspeichergröße")
-        self.assertEqual(len(set(nazwy.values())), 4, nazwy)
+        self.assertEqual(nazwy["nl"], "RAM-hoeveelheid")
+        self.assertEqual(len(set(nazwy.values())), 5, nazwy)
 
 
 if __name__ == "__main__":

@@ -2076,7 +2076,9 @@ class SkuReczne(unittest.TestCase):
         self.assertEqual(generate.reczne_dla_rynku(lista, "ITT", rynki)["3888ITT"], 1)
         self.assertEqual(generate.reczne_dla_rynku(lista, "SPAIN", rynki)["3888SPAIN"], 5)
         self.assertEqual(generate.reczne_dla_rynku(lista, "", rynki), lista)
-        self.assertEqual(generate.sufiksy_wszystkich_rynkow(), rynki)
+        # Prawdziwe config/kraje/*.json: kazdy z czterech rynkow testu tam jest. Rownosci
+        # nie sprawdzamy - nowy rynek (NL od 22.12.2026) nie moze wywracac tego testu.
+        self.assertLessEqual(rynki, generate.sufiksy_wszystkich_rynkow())
 
     def test_brak_pliku_nie_jest_bledem(self):
         raport, plik = self.srodowisko(self.AKTYWNE)
@@ -2854,7 +2856,7 @@ class KlasaWTytule(unittest.TestCase):
                  "Dysk": "256GB", "Typ dysku": "SSD", "Zainstalowany system": "Windows 11 Pro",
                  "Kondycja sprzętu": "[Klasa A] laptop", "Ekran dotykowy": "Tak"}
         profil = {"klasa_w_tytule": True}
-        for kraj in ("de", "it", "es", "fr"):
+        for kraj in ("de", "it", "es", "fr", "nl"):
             ustawienia = g.load_json(ROOT / "config" / "kraje" / f"{kraj}.json")
             slowo = ustawienia["slowo_dotyku_tytulu"]
             self.assertTrue(slowo, kraj)
@@ -2886,7 +2888,8 @@ class SkrotSystemuWTytule(unittest.TestCase):
     def test_mapy_wszystkich_rynkow_skracaja_windowsa(self):
         import json
         for plik in ("config/aspects.json", "config/kraje/it/aspects.json",
-                     "config/kraje/es/aspects.json", "config/kraje/fr/aspects.json"):
+                     "config/kraje/es/aspects.json", "config/kraje/fr/aspects.json",
+                     "config/kraje/nl/aspects.json"):
             with self.subTest(plik=plik):
                 mapa = json.loads((ROOT / plik).read_text(encoding="utf-8"))["sufiks_tytulu"]
                 zle = {k: v for k, v in mapa.items()

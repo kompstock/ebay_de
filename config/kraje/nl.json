@@ -1,0 +1,297 @@
+{
+  "_about": "Rynek holenderski (eBay.nl). Warstwa kraju nakladana na config/settings.json - tu siedzi wszystko, co zalezy od RYNKU, a nie od typu towaru. Teksty z arkusza do-tlumaczenia-nl.csv (tlumaczenie 21.12.2026), reszta ustalona recznie na slowniku eBay.nl z 22.12.2026.",
+  "kod": "NL",
+  "nazwa": "Holandia",
+  "listing_site": "NL",
+  "naglowek_site_id": "Netherlands",
+  "vat_percent": "21",
+  "_vat_percent": "Stawka DEKLAROWANA eBayowi w kolumnie VAT%. Na cene nie wplywa - cene licza cena.vat_zrodla i cena.vat_wzoru z settings.json. Rynki deklaruja stawke kraju docelowego: DE 19, IT 22, ES 21, FR 20, NL 21.",
+  "sufiks_sku": "NLD",
+  "_sufiks_sku": "Doklejany do SKU jako OSTATNI krok budowania feedu, juz po blizniakach GW24. NIE ZMIENIAC po pierwszym wystawieniu - sufiks wiaze nasze SKU z aukcjami na eBayu. Decyzja wlasciciela z 22.12.2026.",
+  "shipping_profile_name": "NL wysylka",
+  "return_profile_name": "NL 30 days",
+  "payment_profile_name": "NL lap",
+  "_profile_handlowe": "Nazwy z eBay.nl, przepisane ze zrzutu z 22.12.2026. Jak w Hiszpanii i Francji - gole nazwy, bez koncowki ' - (ID: ...)'. Jesli VerifyAdd ich nie dopasuje - dopisac numery.",
+  "kolumny": {
+    "marka": "*C:Merk",
+    "przekatna": "*C:Schermgrootte",
+    "procesor": "*C:Processor",
+    "typ_dysku": "C:Opslagtype",
+    "rodzaj_produktu": "*C:Type",
+    "formfaktor": "C:Vormfactor",
+    "pojemnosc_dysku": "C:Capaciteit harde schijf",
+    "cechy": "C:Kenmerken",
+    "pojemnosc_ssd": "C:SSD-capaciteit",
+    "gpu": "C:GPU",
+    "rok": "C:Uitgavejaar",
+    "kolor": "C:Kleur",
+    "taktowanie": "C:Processorsnelheid",
+    "rozdzielczosc": "C:Maximale resolutie",
+    "numer_producenta": "C:Artikelnummer van fabrikant",
+    "model": "C:Model",
+    "system": "C:Besturingssysteem",
+    "liczba_sztuk": "C:Aantal eenheden",
+    "jednostka_miary": "C:Soort eenheid",
+    "ladowarka": "C:Lader inbegrepen",
+    "ram": "C:RAM-hoeveelheid",
+    "typ_gpu": "C:Type grafische verwerking",
+    "zlacza": "C:Connectiviteit",
+    "gwarancja_producenta": "C:Fabrieksgarantie",
+    "seria": "C:Serie",
+    "przeznaczenie": "C:Meest geschikt voor"
+  },
+  "_kolumny": "Nasz klucz -> nazwa kolumny w naglowku eBay.nl (szablon z 22.12.2026). Szablon NL ma kolumne 'C:Soort eenheid', a na jej liscie jest 'Eenheid'.",
+  "slowa": {
+    "tak": "Ja",
+    "nie": "Nee",
+    "nie_dotyczy": "Niet van toepassing",
+    "jedna_sztuka": "1",
+    "jednostka": "Eenheid",
+    "jest": "aanwezig",
+    "brak": "niet aanwezig"
+  },
+  "etykiety_opisu": {
+    "producent": "Fabrikant",
+    "model": "Model",
+    "procesor": "Processor",
+    "rdzenie": "Processorkernen",
+    "taktowanie": "Kloksnelheid",
+    "ram": "Werkgeheugen (RAM)",
+    "dysk": "Opslag",
+    "ekran": "Beeldscherm",
+    "grafika": "Grafische kaart",
+    "dotyk": "Touchscreen",
+    "naped": "Optisch station",
+    "system": "Besturingssysteem",
+    "klawiatura": "Toetsenbordindeling",
+    "kamera": "Webcam",
+    "bateria": "Accu",
+    "zestaw": "Meegeleverd",
+    "uwaga": "Let op"
+  },
+  "faq_windows": "<details><summary>Blijft Windows geactiveerd?</summary><div class=\"kpx-a\">Ja. De digitale licentie is aan het apparaat gekoppeld en blijft ook actief als je Windows opnieuw instelt.</div></details>",
+  "format_przekatnej": "{n} inch",
+  "_format_przekatnej": "eBay.nl zapisuje przekatna '15,6 inch' - z przecinkiem dziesietnym i slowem inch. Potwierdzone na liscie 'Schermgrootte' w szablonie. Aspekt WYMAGANY.",
+  "slowo_dotyku_tytulu": "Touchscreen",
+  "_slowo_dotyku_tytulu": "Jak w DE - Holendrzy szukaja 'touchscreen'. Slowo chronione przed obcieciem.",
+  "skroty_rozdzielczosci": {
+    "1920 x 1080": "FHD",
+    "1920x1080": "FHD",
+    "2560 x 1440": "QHD",
+    "2560x1440": "QHD",
+    "3840 x 2160": "4K",
+    "3840x2160": "4K"
+  },
+  "format_generacji_cpu": [
+    "{ord} Gen.",
+    "{n}de gen.",
+    "{n}e generatie",
+    "{n}de generatie"
+  ],
+  "_format_generacji_cpu": "Zapas, gdy dokladnego modelu procesora nie ma w slowniku eBaya. Lista eBay.nl miesza zapisy: starsze pokolenia po angielsku ('Intel Core i5 8th Gen.'), nowsze po niderlandzku ('Intel Core i5 12de gen.', 'Intel Core i5 13e generatie', 'Intel Core i3 12e generatie'). Proba po kolei, wygrywa pierwszy obecny w slowniku.",
+  "opis_generacji_cpu": "{n}e generatie",
+  "opis_cache_cpu": "{n} MB cache",
+  "ean_dla_stanow": [
+    "1000",
+    "2000",
+    "2010",
+    "2020",
+    "2030"
+  ],
+  "wyjatki_polskiego": [
+    "we",
+    "ze"
+  ],
+  "_wyjatki_polskiego": "Slowa z listy 'wyciekl polski', ktore po niderlandzku sa zwyczajne: 'we' (my - 44 razy w opisach) i 'ze' (oni). Bez wyjatku kazdy opis padalby jako niedotlumaczony.",
+  "znaki_dozwolone": [],
+  "_znaki_dozwolone": "Niderlandzkie znaki (e z akcentami, i z dierezą) nie pokrywaja sie z polskim zbiorem, wiec lista zostaje pusta.",
+  "pliki": {
+    "naglowek": "config/kraje/nl/ebay-header.csv",
+    "slownik": "config/kraje/nl/ebay-vocab.json",
+    "aspekty": "config/kraje/nl/aspects.json",
+    "tlumaczenia": "config/kraje/nl/translations.json"
+  },
+  "katalog_szablonow": "templates/nl",
+  "cena": {
+    "dopisek_eur": 4,
+    "prowizja": 0.0535
+  },
+  "_cena": "Decyzja wlasciciela z 22.12.2026: dopisek 4 EUR (DE 0, IT 1, FR 2, ES 3, NL 4 - kazdy rynek inna cena). Prowizja 5% za uzywany/odnawiany sprzet + 0,35% oplaty regulacyjnej poza Niemcami, jak FR i ES. Nie potwierdzone na fakturze eBay.nl - sprawdzic po pierwszych sprzedazach.",
+  "profile_kraju": {
+    "Notebook": {
+      "slowa_tytulu": [
+        "Laptop"
+      ],
+      "dopisek_tytulu": "Garantie",
+      "gwarancja": "12 maanden garantie",
+      "produktart": "Notebook/Laptop",
+      "tastatur_layout": "Alleen bij een afwijkende indeling passen we de toetsen met stickers aan naar US QWERTY.",
+      "rzeczownik": "laptop",
+      "cechy_domyslne": [
+        "Bluetooth",
+        "Wifi",
+        "Ingebouwde microfoon"
+      ]
+    },
+    "Desktop-PC": {
+      "slowa_tytulu": [
+        "Desktop PC"
+      ],
+      "dopisek_tytulu": "Garantie",
+      "nadpisz_tlumaczenia": {
+        "W zestawie": {
+          "Zasilacz z przewodem": "Voeding met kabel.",
+          "Zasilacz w zestawie": "Voeding inbegrepen."
+        }
+      },
+      "formfaktor": {
+        "mapa": {
+          "SFF": "Kleine vormfactor (SFF)",
+          "Tower": "Toren",
+          "Micro / Mini / Tiny": "Minidesktop",
+          "Desktop": "Toren"
+        }
+      },
+      "gwarancja": "12 maanden garantie",
+      "produktart": "Desktop",
+      "rzeczownik": "desktop-pc"
+    },
+    "Desktop-PC nowy": {
+      "slowa_tytulu": [
+        "Desktop PC"
+      ],
+      "dopisek_tytulu": "Garantie",
+      "nadpisz_tlumaczenia": {
+        "Kondycja sprzętu": {
+          "Nowy": "Nieuw, in de originele verpakking en in de fabriek getest."
+        },
+        "Stan obudowy": {
+          "Nowy": "Nieuw, zonder gebruikerssporen.",
+          "NOWY": "Nieuw, zonder gebruikerssporen."
+        },
+        "W zestawie": {
+          "Zasilacz z przewodem": "Voeding met kabel.",
+          "Zasilacz w zestawie": "Voeding inbegrepen."
+        }
+      },
+      "formfaktor": {
+        "mapa": {
+          "SFF": "Kleine vormfactor (SFF)",
+          "Tower": "Toren",
+          "Micro / Mini / Tiny": "Minidesktop",
+          "Desktop": "Toren"
+        }
+      },
+      "gwarancja": "12 maanden garantie",
+      "produktart": "Desktop",
+      "rzeczownik": "nieuwe desktop-pc"
+    },
+    "Notebook GW24": {
+      "slowa_tytulu": [
+        "Laptop"
+      ],
+      "gwarancja": "24 maanden garantie",
+      "produktart": "Notebook/Laptop",
+      "tastatur_layout": "Alleen bij een afwijkende indeling passen we de toetsen met stickers aan naar US QWERTY.",
+      "dopisek_tytulu": "24 maanden garantie",
+      "rzeczownik": "laptop",
+      "cechy_domyslne": [
+        "Bluetooth",
+        "Wifi",
+        "Ingebouwde microfoon"
+      ]
+    },
+    "Desktop-PC GW24": {
+      "slowa_tytulu": [
+        "Desktop PC"
+      ],
+      "nadpisz_tlumaczenia": {
+        "W zestawie": {
+          "Zasilacz z przewodem": "Voeding met kabel.",
+          "Zasilacz w zestawie": "Voeding inbegrepen."
+        }
+      },
+      "formfaktor": {
+        "mapa": {
+          "SFF": "Kleine vormfactor (SFF)",
+          "Tower": "Toren",
+          "Micro / Mini / Tiny": "Minidesktop",
+          "Desktop": "Toren"
+        }
+      },
+      "gwarancja": "24 maanden garantie",
+      "produktart": "Desktop",
+      "dopisek_tytulu": "24 maanden garantie",
+      "rzeczownik": "desktop-pc"
+    },
+    "Desktop-PC nowy GW24": {
+      "slowa_tytulu": [
+        "Desktop PC"
+      ],
+      "nadpisz_tlumaczenia": {
+        "Kondycja sprzętu": {
+          "Nowy": "Nieuw, in de originele verpakking en in de fabriek getest."
+        },
+        "Stan obudowy": {
+          "Nowy": "Nieuw, zonder gebruikerssporen.",
+          "NOWY": "Nieuw, zonder gebruikerssporen."
+        },
+        "W zestawie": {
+          "Zasilacz z przewodem": "Voeding met kabel.",
+          "Zasilacz w zestawie": "Voeding inbegrepen."
+        }
+      },
+      "formfaktor": {
+        "mapa": {
+          "SFF": "Kleine vormfactor (SFF)",
+          "Tower": "Toren",
+          "Micro / Mini / Tiny": "Minidesktop",
+          "Desktop": "Toren"
+        }
+      },
+      "gwarancja": "24 maanden garantie",
+      "produktart": "Desktop",
+      "dopisek_tytulu": "24 maanden garantie",
+      "rzeczownik": "nieuwe desktop-pc"
+    }
+  },
+  "sekcja_business_notebook": "<div class=\"kpx-sec\"><h2 class=\"kpx-h2\"><span>Waarom een zakelijke laptop?</span></h2><p>Zakelijke laptops zijn ontworpen voor bedrijven en niet voor de consumentenmarkt. Dat merk je elke dag.</p><ul class=\"kpx-ul\"><li>Stevige behuizing van magnesium of koolstofvezel in plaats van dun kunststof.</li><li>Ontworpen en getest voor dagelijks intensief gebruik.</li><li>Hoogwaardig toetsenbord met een duidelijk voelbaar drukpunt.</li><li>Onderdelen gaan lang mee en reserveonderdelen blijven lang verkrijgbaar.</li><li>Onderhoudsvriendelijk ontwerp. Voor onderhoud heb je geen speciaal gereedschap nodig.</li></ul></div>",
+  "zdania_wiodace": {
+    "lista": [
+      "Een krachtige laptop die moeiteloos overweg kan met veel open browsertabbladen, YouTube-video’s in hoge resolutie en meerdere programma’s tegelijk.",
+      "Je werkt soepel in Word en Excel, vergadert online en kunt veel browsertabbladen openhouden zonder lange wachttijden of hinderlijke haperingen.",
+      "Een goede keuze als je meer zoekt dan een eenvoudige laptop. Ideaal voor multitasken, online lessen, video’s en dagelijks internetgebruik.",
+      "Genoeg rekenkracht voor documenten, presentaties, pdf-bestanden, YouTube-video’s en videogesprekken, ook als je meerdere programma’s tegelijk open hebt.",
+      "Krachtig genoeg om veel browsertabbladen open te houden, eenvoudige foto- en videobewerkingen uit te voeren en ontwerpen te maken in Canva.",
+      "Programma’s starten snel op en je schakelt soepel en zonder lang te wachten tussen je browser, e-mail, documenten en andere toepassingen.",
+      "Een stevige laptop voor dagelijks gebruik. Ideaal voor lange werkdagen, school, studie, films en ontspannen surfen op internet.",
+      "Je werkt prettig met meerdere programma’s tegelijk, speelt video’s in hoge resolutie af en voert videogesprekken zonder haperingen.",
+      "Met zijn stevige behuizing en krachtige onderdelen is deze zakelijke laptop een betrouwbare keuze voor thuis, op kantoor en onderweg.",
+      "Voor wie snelheid, betrouwbare prestaties en een stevige behuizing belangrijk vindt. Ideaal voor werk, studie en ontspanning."
+    ]
+  },
+  "zdania_wiodace_gaming": {
+    "lista": [
+      "Een nieuw samengestelde desktop-pc voor de nieuwste games, streaming en veeleisende toepassingen.",
+      "Genoeg vermogen om soepel te gamen met hoge detailinstellingen, terwijl je ook streamt en veel programma’s open hebt.",
+      "Samengesteld voor wie een gebruiksklare pc zoekt en die liever niet zelf in elkaar zet.",
+      "Gebouwd voor gaming, foto- en videobewerking en werken met meerdere beeldschermen.",
+      "Een krachtige pc voor gaming, het maken van content en alle andere programma’s die je tegelijk open hebt."
+    ]
+  },
+  "zdania_wiodace_pecety": {
+    "lista": [
+      "Een krachtige zakelijke pc die veel open browsertabbladen, video’s in hoge resolutie en meerdere programma’s tegelijk aankan.",
+      "Je werkt soepel in Word en Excel, vergadert online en kunt veel tabbladen openhouden zonder dat de pc hapert.",
+      "Een goede keuze als je een betrouwbare pc voor op je bureau zoekt. Ideaal voor multitasken, administratie en thuiswerken.",
+      "Genoeg rekenkracht voor documenten, presentaties, pdf-bestanden, video’s en videogesprekken tijdens je dagelijkse werk.",
+      "Krachtig genoeg voor veel open browsertabbladen, foto- en videobewerking en het gelijktijdig gebruik van meerdere programma’s.",
+      "Programma’s starten snel op en je schakelt zonder vertraging tussen je browser, e-mail, documenten en andere toepassingen.",
+      "Een stevige pc voor dagelijks gebruik. Ideaal voor lange werkdagen op kantoor, op school of bij de overheid.",
+      "Je kunt comfortabel met meerdere programma’s tegelijk werken, video’s afspelen en meerdere monitoren aansluiten.",
+      "Dankzij de zakelijke bouwkwaliteit en krachtige onderdelen kun je jarenlang op deze pc rekenen voor je werk.",
+      "Voor wie een snelle, betrouwbare en onderhoudsvriendelijke pc zoekt. Ideaal voor continu gebruik op kantoor."
+    ]
+  },
+  "_uwaga_slownik": "22.12.2026: wartosci aspektow dopasowane do listy eBay.nl (Kenmerken, Connectiviteit, Vormfactor, Type, Type grafische verwerking, Meest geschikt voor, Besturingssysteem). Systemy bez odpowiednika jak w DE/FR: Pro Education -> Windows 11 Pro, '10 lub 11 Pro' -> Windows 10 Pro, IoT/LTSB -> Windows 10, brak licencji -> Niet inbegrepen."
+}
