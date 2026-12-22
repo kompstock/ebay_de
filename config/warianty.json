@@ -66,6 +66,6 @@
   "_min_stan_bazy": "Warianty wystawiamy dopiero, gdy wpis bazowy ma w magazynie co najmniej tyle sztuk. Ponizej wszystkie warianty dostaja 0 (oferta zostaje, wraca sama, gdy stan wzrosnie). Powod: zwykla oferta i wszystkie warianty biora z tych samych sztuk, a eBay nie ma wspolnej puli. 0 = bez progu.",
   "min_stan_bazy": 10,
 
-  "_max_sztuk_na_wariant": "Tyle sztuk pokazuje kazdy wariant (najwyzej tyle, ile ma baza). Limit sprzedazy eBaya liczy cene razy ilosc KAZDEGO wariantu osobno, wiec ta liczba mnozy sie przez liczbe wariantow. 0 = pelny stan bazy na kazdym wariancie. 17.12.2026: podniesione z 2 na 3 (decyzja wlasciciela).",
-  "max_sztuk_na_wariant": 3
+  "_max_sztuk_na_wariant": "Tyle sztuk pokazuje kazdy wariant (najwyzej tyle, ile ma baza). Limit sprzedazy eBaya liczy cene razy ilosc KAZDEGO wariantu osobno, wiec ta liczba mnozy sie przez liczbe wariantow. 0 = pelny stan bazy na kazdym wariancie. 17.12.2026: podniesione z 2 na 3 (decyzja wlasciciela). 22.12.2026: z powrotem na 2 - konto doszlo do miesiecznego limitu sprzedazy eBaya (20 mln PLN).",
+  "max_sztuk_na_wariant": 2
 }
