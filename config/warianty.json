@@ -34,8 +34,8 @@
   },
   "max_ram_domyslnie": 16,
 
-  "_dysk": "'dysk_cele_gb' to dyski, ktore montujemy. 'dysk_grupy' sklejaja rozmiary kosztujace tyle samo (480, 500 i 512 to jedna polka) - doplaty podajemy miedzy grupami, a z dysku nie robimy wiekszego z tej samej grupy.",
-  "dysk_cele_gb": [240, 480, 960, 2000],
+  "_dysk": "'dysk_cele_gb' to dyski, ktore montujemy. 'dysk_grupy' sklejaja rozmiary kosztujace tyle samo (480, 500 i 512 to jedna polka) - doplaty podajemy miedzy grupami, a z dysku nie robimy wiekszego z tej samej grupy. 25.12.2026: 2000 (2 TB) wyjete CHWILOWO, zeby zwolnic miesieczny limit sprzedazy eBaya - warianty 2 TB dostaja ilosc 0, oferty zostaja. Powrot: dopisac 2000 na koncu dysk_cele_gb. Do tego czasu nowe oferty wystawiaja sie bez wariantu 2 TB.",
+  "dysk_cele_gb": [240, 480, 960],
   "dysk_grupy": {
     "128": [120, 128],
     "256": [240, 256],
